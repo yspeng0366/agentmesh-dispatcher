@@ -1,38 +1,54 @@
-# Demo video script: AgentMesh Dispatcher (≈4 min)
+# Demo video script: AgentMesh SiteRescue (≈4 min)
 
-**Setup before recording:** VPS (or laptop) running hub + `mesh_client.py worker --mode tools` + `dispatcher.py` (mailbox connected) + `text_stats_agent.py`. ASI:One open in a browser. A terminal tailing the dispatcher log, and the hub dashboard in another tab.
+**Setup before recording (one time):** deploy `hosted/agent.py` as an Agentverse Hosted Agent named *AgentMesh SiteRescue* (README → Deploy A), press **Start**, then click **Chat with Agent** so ASI:One opens a chat with it. Use a clean browser window at 100% zoom. Every demo target below is public and safe:
+
+| Target | What it shows |
+|---|---|
+| `example.com` | a healthy site |
+| `mystore-demo.invalid` | a domain that doesn't resolve (`.invalid` never resolves, by RFC) |
+| `https://expired.badssl.com` | an expired TLS certificate |
+| `https://httpbin.org/status/502` | a dead app behind a proxy (HTTP 502) |
+
+If the review card doesn't render in ASI:One, typing `confirm` / `cancel` does the same thing.
 
 ---
 
-**0:00–0:25 · Hook**
-*Screen: ASI:One chat.*
-"Chatbots can talk about work. This agent gets it done. One sentence in ASI:One, several agents hired, and nothing that spends money or sends a message happens without my explicit OK. This is AgentMesh Dispatcher."
+**0:00–0:20 · Hook**
+*Screen: ASI:One chat with AgentMesh SiteRescue.*
+"Your website just went down. You're a team of one. Is it DNS? The certificate? The server? SiteRescue answers that in seconds, writes the status update for you, and never sends an alert without your OK."
 
-**0:25–0:55 · The ask**
-*Type in ASI:One (to @AgentMesh Dispatcher):*
-> Fetch https://example.com then run `python3 -c "print(sum(range(101)))"` then ask agent1q…(text-stats) to analyze the page text then summarize everything then email the summary to demo@example.com
+**0:20–0:50 · Healthy site**
+Type: `check example.com`
+*Show the plan (DNS → HTTP → TLS → Diagnose), then the green result: HTTP 200, response time, certificate days left.*
+"These are real checks: DNS resolution, HTTP status and timing, the TLS certificate. Not an LLM guessing."
 
-"Plain language. No tool syntax, no agent IDs I had to look up beforehand, apart from the specialist I chose to hire."
+**0:50–1:20 · Site down: DNS**
+Type: `my site mystore-demo.invalid is down`
+*Show 🔴 "does not resolve (DNS failure)", the three fixes, and the draft status message.*
+"Plain-language cause, concrete fixes (check the registrar, the A record, propagation), and a status message I can paste anywhere."
 
-**0:55–1:35 · Plan and dispatch**
-*Show the Plan message (5 steps, step 5 marked 🔒).* Then switch to the hub dashboard: tasks appear, leased by `tools-worker-1`, done.
-"The planner (ASI:One's LLM, with a deterministic fallback) splits the job into steps. The fetch and the shell command run on a real worker machine through the AgentMesh hub. The analysis step is hired out to another Agentverse agent over the chat protocol. The dispatcher tracks all of them with leases, timeouts and retries."
+**1:20–2:20 · Expired certificate → alert, confirmed**
+Type: `my site https://expired.badssl.com is down, alert ops@myshop.com`
+*Show the plan: step 5 "Send alert … only if a problem is found 🔒 asks you first".*
+*Show the confirmation message and review card with To, Subject and the exact alert text.*
+"It found the real cause: the certificate expired. Before anything leaves, it shows me exactly what it will send and to whom. That gate is enforced in code, not left to the language model, so a malicious web page can't talk it into emailing someone."
+*Click **Confirm**.* Show the final report: diagnosis, `sudo certbot renew` fix, "Send alert … delivered".
+"In this demo build the alert goes to a labelled outbox. Connect an AgentMesh hub worker with SMTP and it's a real email."
 
-**1:35–2:15 · The approval gate**
-*Show the review card: To, Message body, Confirm / Cancel.*
-"Step 5 sends an email, so it stops here. I see the exact text that will go out, which is built from the earlier steps. The gate is decided in code, not by the LLM, so a prompt-injected web page can't talk it out of asking. The hub enforces it again: the dispatcher can't approve its own task. Approval comes from a separate approver identity, and the hub logs who confirmed and the chat message id." *Click Confirm.*
+**2:20–2:50 · 502 → alert, cancelled**
+Type: `check https://httpbin.org/status/502 and email ops@myshop.com`
+*Card appears → click **Cancel** → "Nothing was sent."*
+"502 means the proxy is fine but the app behind it is dead, so restart the app and check its logs. And this time I cancel, so nothing goes out."
 
-**2:15–2:45 · Combined result**
-*Show the Result message: 5/5 ✅ with page title, 5050, text-stats reply, summary, delivery.* Then show the hub's approval event with evidence.
+**2:50–3:25 · Watch mode**
+Type: `watch https://example.com every 10 minutes and alert me` → show "👀 Watching … First check: 🟢".
+Type: `watches` → show the list (1/5).
+Type: `stop watching https://example.com` → "Stopped watching".
+"It can keep watching. When the state changes, down or recovered, it messages me here and drafts the alert, still asking before any email. Max 5 watches per user, minimum every 5 minutes."
 
-**2:45–3:20 · Money and failure**
-Type: `Pay 5 USD to alice for the logo design` → card → **Cancel** → "step will NOT run".
-Type: `Fetch http://127.0.0.1:9/nothing then ask agent1q…(offline) to say hi` → show "failed … retrying (2/2)", the timeout, and the final ❌ lines with reasons.
-"When something breaks, you get told what broke, not silence."
-
-**3:20–3:50 · Why hire it / how it ships**
-*Screen: README architecture + test counts.*
-"It runs as a mailbox agent on any VPS with systemd or Docker, or as a single file in an Agentverse Hosted Agent. The hub had real security holes in v1: cross-agent reads, a skippable approval gate, XSS. All fixed, 30/30 self-tests, 12 unit tests, and a multi-process end-to-end test you can rerun."
+**3:25–3:50 · How it's built**
+*Screen: README architecture + the test transcript.*
+"One stdlib-only file runs as an Agentverse Hosted Agent over the Agent Chat Protocol. Optional extras: a second opinion from any other agent, and remote checks from an AgentMesh hub worker on another network. It's tested against local test sites with real HTTP errors, an expired certificate and DNS failures: 20 engine tests, 33 hub tests, and a 7-scenario end-to-end run for both builds."
 
 **3:50–4:00 · Close**
-"AgentMesh Dispatcher. Describe the job, confirm what matters, get one answer."
+"AgentMesh SiteRescue. Say your site is down, find out why, and decide what gets sent."

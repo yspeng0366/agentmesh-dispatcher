@@ -1,0 +1,42 @@
+Optional live check against the public internet (2026-12-13 06:54 UTC), rules planner, no hub
+
+USER: my site example.com is down
+SITERESCUE:
+   🛟 **Checking now** (job `759836d3d3`, planner: rules)
+   1. DNS lookup example.com
+   2. HTTP check https://example.com
+   3. TLS certificate example.com
+   4. Diagnose example.com + draft status message
+
+SITERESCUE:
+   🟢 **example.com looks healthy**
+   **What's going on:** All checks passed: HTTP 200, 56 ms, certificate valid for 71 more days.
+   
+   **Checks** (job `759836d3d3`):
+   ✅ DNS lookup example.com: example.com resolves to 104.20.23.154, 172.66.147.243 (system resolver)
+   ✅ HTTP check https://example.com: HTTP 200 in 56 ms, title "Example Domain"
+   ✅ TLS certificate example.com: certificate valid until 2027-02-22 (71 days left), issuer SSL Corporation, TLSv1.3
+
+USER: check https://example.com for "Example Domain"
+SITERESCUE:
+   🛟 **Checking now** (job `6a3536c780`, planner: rules)
+   1. DNS lookup example.com
+   2. HTTP check https://example.com
+   3. TLS certificate example.com
+   4. Diagnose example.com + draft status message
+
+SITERESCUE:
+   🟢 **example.com looks healthy**
+   **What's going on:** All checks passed: HTTP 200, 50 ms, certificate valid for 71 more days, found "Example Domain".
+   
+   **Checks** (job `6a3536c780`):
+   ✅ DNS lookup example.com: example.com resolves to 104.20.23.154, 172.66.147.243 (system resolver)
+   ✅ HTTP check https://example.com: HTTP 200 in 50 ms, title "Example Domain", keyword "Example Domain" found
+   ✅ TLS certificate example.com: certificate valid until 2027-02-22 (71 days left), issuer SSL Corporation, TLSv1.3
+
+Public demo targets (same run, used in DEMO_SCRIPT): severity | headline
+  https://expired.badssl.com/ | critical | expired.badssl.com: TLS certificate has EXPIRED
+  https://wrong.host.badssl.com/ | critical | wrong.host.badssl.com: certificate doesn't match the domain
+  https://httpbin.org/status/502 | critical | httpbin.org is DOWN: HTTP 502 Bad Gateway
+  https://httpbin.org/status/503 | critical | httpbin.org is DOWN: HTTP 503 Service Unavailable
+  https://mystore-demo.invalid/ | critical | mystore-demo.invalid does not resolve (DNS failure)

@@ -1,120 +1,335 @@
-AgentMesh Dispatcher - end-to-end transcript (2026-12-13 05:45:17 UTC)
-Real local processes: hub, hub tools worker, Dispatcher uAgent (mailbox build), text-stats uAgent, test-user uAgent.
-Planner: rule-based fallback (no ASI1_API_KEY)
-dispatcher=agent1q04d54h73e97mjymgpayu8guttke0tpt8fr8luwhqcek8f9aj0vt2vtuuwl
-text-stats worker=agent1qfjvuvvsrsfmrh6a665qhg3rc07z5x7cgu5ts8euu3k4skj5y8gzk3et58g
-ghost (unreachable on purpose)=agent1qgeeqjuev9m3y39wfvsrjtwudwtm0jn3929fmrdj2h59sq07u0zpjyyc5af
+AgentMesh SiteRescue - end-to-end transcript (2026-12-13 06:53:11 UTC)
+Real local processes: test websites, hub, hub tools worker, SiteRescue uAgent (mailbox build), text-stats uAgent, test-user uAgent.
+Planner: rule-based (no ASI1_API_KEY)
+Test sites: http=http://127.0.0.1:46613 https(valid cert)=https://localhost:37821 https(expired cert)=https://localhost:43473
+siterescue=agent1qdt3ea5vfy8jatyx7672k5jkrnklhj2v48a8em9n9u6r0k97fkmqs0whzc9
+text-stats worker=agent1qwyq79mnxuh8hxq28ct78uylh46838zrgqjp0xw0cedfaulu7wt3qu90790
+ghost (unreachable on purpose)=agent1qgtu4pk6gvc9zsajf0fm36anznvpwtnsr2eewsw67p65zjt7nc9nvh856nu
+Watch timing is compressed for the test with WATCH_TIME_SCALE=0.01 (5 min -> 3 s).
 
-[+   0.2s] test user address agent1q24pz9ux0x38s0pr7schjysgj82zta0xjryhz3nyrkf9r0s44mnzk3re663; dispatcher agent1q04d54h73e97mjymgpayu8guttke0tpt8fr8luwhqcek8f9aj0vt2vtuuwl
-[+   0.3s] 
-[+   0.3s] === Scenario 1: happy path - fetch on hub, shell on hub, hire another uAgent, summarize, gated email (user confirms) ===
-[+   0.3s] USER → dispatcher: Fetch https://example.com then run `python3 -c "print(sum(range(101)))"` then ask agent1qfjvuvvsrsfmrh6a665qhg3rc07z5x7cgu5ts8euu3k4skj5y8gzk3et58g to analyze the page text then summarize everything then email the summary to demo@example.com
-[+   0.3s] DISPATCHER → user:
-    **Plan** (job `7f5209ef25`, planner: rules)
-    1. `http_get` → hub worker / local: Fetch https://example.com
-    2. `shell` → hub worker: run `python3 -c "print(sum(range(101)))"`
-    3. `ask_agent` → uAgent: ask agent1qfjvuvvsrsfmrh6a665qhg3rc07z5x7cgu5ts8euu3k4skj5y8gzk3et58g to analyze the page text
-    4. `summarize` → dispatcher: summarize everything
-    5. `send_message` → hub outbox worker: email the summary to demo@example.com  🔒 needs your confirmation (outbound)
-[+   2.6s] DISPATCHER → user:
-    🔒 Step 5 needs your explicit confirmation before I send a message to **demo@example.com** (subject: AgentMesh job result)
-    > • Example Domain (HTTP 200, 577 bytes): Example Domain This domain is for use in documentation examples without needing permission.
-    > • 5050
-    > • text-stats: 38 words, 271 chars, 2 sentences; top words: domain(3), http(2), example(2), analyze(1), page(1)
+[+   0.2s] test user address agent1qdk44gnc5uu854zdlud60q6d5qr3q406qkh5ldxgveaj5pa5vu9vxvn6kwu; SiteRescue agent1qdt3ea5vfy8jatyx7672k5jkrnklhj2v48a8em9n9u6r0k97fkmqs0whzc9
+[+   0.2s] 
+[+   0.2s] === Scenario 1: site OK - DNS, HTTP, TLS, keyword, remote check from hub worker, second opinion from another agent ===
+[+   0.3s] USER → SiteRescue: check https://localhost:37821/ for "Welcome" and ask agent1qwyq79mnxuh8hxq28ct78uylh46838zrgqjp0xw0cedfaulu7wt3qu90790 for a second opinion
+[+   0.3s] SITERESCUE → user:
+    🛟 **Checking now** (job `61f9dcb9a2`, planner: rules)
+    1. DNS lookup localhost
+    2. HTTP check https://localhost:37821/
+    3. TLS certificate localhost
+    4. Remote check from hub worker https://localhost:37821/
+    5. Second opinion from agent1qwyq79mn…
+    6. Diagnose localhost:37821 + draft status message
+[+   0.6s] SITERESCUE → user:
+    🟢 **localhost looks healthy**
+    **What's going on:** All checks passed: HTTP 200, 6 ms, certificate valid for 59 more days, found "Welcome".
+    _Confirmed from a second location (hub worker: HTTP 200, 6 ms)._
+    _Second opinion: text-stats: 52 words, 405 chars, 5 sentences; top words: http(3), check(3), ms(2), keyword(2), welcome(2)_
     
-    Reply **confirm** to run it, or **cancel** to skip it.
-[+   2.6s]     [ASI interactive card: kind=review title='Confirm step before it runs' rows=['Job=7f5209ef25', 'Step=5. send_message', 'Gate=outbound', 'To=demo@example.com', 'Message=• Example Domain (HTTP 200, 577 bytes): ']]
-[+   2.6s] USER → dispatcher: confirm
-[+   2.6s] DISPATCHER → user:
-    Confirmed. Running step 5 (send_message)…
-[+   3.6s] DISPATCHER → user:
-    **Result** for job `7f5209ef25` - 5/5 steps done
-    ✅ **1. http_get** - Fetch https://example.com
-       Example Domain (HTTP 200, 577 bytes): Example Domain This domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.
-    ✅ **2. shell** - run `python3 -c "print(sum(range(101)))"`
-       5050
-    ✅ **3. ask_agent** - ask agent1qfjvuvvsrsfmrh6a665qhg3rc07z5x7cgu5ts8euu3k4skj5y8gzk3et58g to analyze
-       reply: text-stats: 38 words, 271 chars, 2 sentences; top words: domain(3), http(2), example(2), analyze(1), page(1)
-    ✅ **4. summarize** - summarize everything
-       • Example Domain (HTTP 200, 577 bytes): Example Domain This domain is for use in documentation examples without needing permission.
-       • 5050
-       • text-stats: 38 words, 271 chars, 2 sentences; top words: domain(3), http(2), example(2), analyze(1), page(1)
-    ✅ **5. send_message** - email the summary to demo@example.com
-       delivered to demo@example.com via outbox:/tmp/tmpa9rbu9no/outbox.jsonl
-[+   3.6s] 
-[+   3.6s] === Scenario 2: payment gate - user cancels in chat ===
-[+   3.6s] USER → dispatcher: Pay 5 USD to alice for the logo design
-[+   3.6s] DISPATCHER → user:
-    **Plan** (job `36a50f4b92`, planner: rules)
-    1. `payment` → hub payment worker (stub): Pay 5 USD to alice for the logo design  🔒 needs your confirmation (payment)
-[+   3.6s] DISPATCHER → user:
-    🔒 Step 1 needs your explicit confirmation before I pay **5.0 USD** to **alice**
+    **Checks** (job `61f9dcb9a2`):
+    ✅ DNS lookup localhost: localhost resolves to ::1, 127.0.0.1 (system resolver)
+    ✅ HTTP check https://localhost:37821/: HTTP 200 in 6 ms, title "Demo Shop", keyword "Welcome" found
+    ✅ TLS certificate localhost: certificate valid until 2027-02-11 (59 days left), issuer SiteRescue Test CA, TLSv1.3
+    ✅ Remote check from hub worker https://localhost:37821/: from hub worker tools-worker-1: HTTP 200 in 6 ms, keyword "Welcome" found
+    ✅ Second opinion from agent1qwyq79mn…: text-stats: 52 words, 405 chars, 5 sentences; top words: http(3), check(3), ms(2), keyword(2), welcome(2)
+[+   0.6s] 
+[+   0.6s] === Scenario 2: site down - DNS failure; the second-opinion agent is offline (timeout + retry, still diagnosed) ===
+[+   0.6s] USER → SiteRescue: my site shop-demo.invalid is down! ask agent1qgtu4pk6gvc9zsajf0fm36anznvpwtnsr2eewsw67p65zjt7nc9nvh856nu for a second opinion
+[+   0.7s] SITERESCUE → user:
+    🛟 **Checking now** (job `2ea2b15565`, planner: rules)
+    1. DNS lookup shop-demo.invalid
+    2. HTTP check https://shop-demo.invalid
+    3. TLS certificate shop-demo.invalid
+    4. Remote check from hub worker https://shop-demo.invalid
+    5. Second opinion from agent1qgtu4pk6…
+    6. Diagnose shop-demo.invalid + draft status message
+[+   7.6s] SITERESCUE → user:
+    Step 5 (ask_agent) failed: timed out after 6s. Retrying (attempt 2/2)…
+[+  13.6s] SITERESCUE → user:
+    🔴 **shop-demo.invalid does not resolve (DNS failure)**
+    **What's going on:** The domain name does not resolve to any IP address, so browsers can't find your server.
+    _The hub worker sees the same failure, so it's not just my network._
+    **Try this:**
+    1. Check the domain hasn't expired at your registrar (WHOIS)
+    2. Check the A/AAAA (or CNAME) record exists at your DNS provider
+    3. If you just changed nameservers or records, wait for propagation (up to 24-48 h)
+    **Draft status message:**
+    > [Investigating - service disruption] shop-demo.invalid
+    > 2026-12-13 06:53 UTC
+    > shop-demo.invalid does not resolve (DNS failure).
+    > Visitors may be unable to reach the site.
+    > What we know: The domain name does not resolve to any IP address, so browsers can't find your server.
+    > We're working on it and will post an update within 30 minutes.
     
-    Reply **confirm** to run it, or **cancel** to skip it.
-[+   3.6s]     [ASI interactive card: kind=review title='Confirm step before it runs' rows=['Job=36a50f4b92', 'Step=1. payment', 'Gate=payment', 'Amount=5.0 USD', 'Payee=alice']]
-[+   3.6s] USER → dispatcher: cancel
-[+   3.6s] DISPATCHER → user:
-    OK, step 1 (payment) will NOT run.
-[+   3.7s] DISPATCHER → user:
-    **Result** for job `36a50f4b92` - 0/1 steps done
-    ⏭️ **1. payment** - Pay 5 USD to alice for the logo design
-       cancelled by user
-[+   3.7s] 
-[+   3.7s] === Scenario 3: payment gate - user clicks Confirm on the ASI review card (JSON selection) ===
-[+   3.7s] USER → dispatcher: calculate 19.99*3 then pay 59.97 USD to bob-design
-[+   3.7s] DISPATCHER → user:
-    **Plan** (job `cc5b5d0964`, planner: rules)
-    1. `calc` → dispatcher: calculate 19.99*3
-    2. `payment` → hub payment worker (stub): pay 59.97 USD to bob-design  🔒 needs your confirmation (payment)
-[+   3.7s] DISPATCHER → user:
-    🔒 Step 2 needs your explicit confirmation before I pay **59.97 USD** to **bob-design**
+    **Checks** (job `2ea2b15565`):
+    ✅ DNS lookup shop-demo.invalid: shop-demo.invalid: DNS FAILED - [Errno -2] Name or service not known
+    ✅ HTTP check https://shop-demo.invalid: https://shop-demo.invalid: FAILED (network) Tunnel connection failed: 403 Forbidden after 24 ms
+    ✅ TLS certificate shop-demo.invalid: TLS PROBLEM: dns - [Errno -2] Name or service not known
+    ✅ Remote check from hub worker https://shop-demo.invalid: from hub worker tools-worker-1: https://shop-demo.invalid: FAILED (dns) [Errno -2] Name or service not known
+    ❌ Second opinion from agent1qgtu4pk6…: timed out after 6s
     
-    Reply **confirm** to run it, or **cancel** to skip it.
-[+   3.7s]     [ASI interactive card: kind=review title='Confirm step before it runs' rows=['Job=cc5b5d0964', 'Step=2. payment', 'Gate=payment', 'Amount=59.97 USD', 'Payee=bob-design']]
-[+   3.7s] USER → dispatcher: {"action": "confirm", "job": "cc5b5d0964", "step": 2}
-[+   3.7s] DISPATCHER → user:
-    Confirmed. Running step 2 (payment)…
-[+   4.6s] DISPATCHER → user:
-    **Result** for job `cc5b5d0964` - 2/2 steps done
-    ✅ **1. calc** - calculate 19.99*3
-       = 59.97
-    ✅ **2. payment** - pay 59.97 USD to bob-design
-       receipt SIM-206CA07C67 (SIMULATED)
-[+   4.6s] 
-[+   4.6s] === Scenario 4: errors - unreachable URL (hub retry), unreachable agent (timeout + retry), unmappable clause ===
-[+   4.6s] USER → dispatcher: Fetch http://127.0.0.1:9/nothing-here then ask agent1qgeeqjuev9m3y39wfvsrjtwudwtm0jn3929fmrdj2h59sq07u0zpjyyc5af to say hi then make me a sandwich
-[+   4.7s] DISPATCHER → user:
-    **Plan** (job `e5ff39c76f`, planner: rules)
-    1. `http_get` → hub worker / local: Fetch http://127.0.0.1:9/nothing-here
-    2. `ask_agent` → uAgent: ask agent1qgeeqjuev9m3y39wfvsrjtwudwtm0jn3929fmrdj2h59sq07u0zpjyyc5af to say hi
-    3. `unsupported` → -: make me a sandwich
-[+   5.6s] DISPATCHER → user:
-    Step 1 (http_get) failed: fetch failed: <urlopen error [Errno 111] Connection refused>. Retrying (attempt 2/2)…
-[+  12.6s] DISPATCHER → user:
-    Step 2 (ask_agent) failed: timed out after 6s. Retrying (attempt 2/2)…
-[+  18.6s] DISPATCHER → user:
-    **Result** for job `e5ff39c76f` - 0/3 steps done
-    ❌ **1. http_get** - Fetch http://127.0.0.1:9/nothing-here
-       fetch failed: <urlopen error [Errno 111] Connection refused>
-    ❌ **2. ask_agent** - ask agent1qgeeqjuev9m3y39wfvsrjtwudwtm0jn3929fmrdj2h59sq07u0zpjyyc5af to say hi
-       timed out after 6s
-    ❌ **3. unsupported** - make me a sandwich
-       I couldn't map this clause to a tool (try: fetch <url>, run `cmd`, calculate, summarize, ask agent1q…, email …, pay …)
-[+  18.6s] === all scenarios finished ===
+    Want me to send the draft? Say **send the alert to you@example.com**, or **watch https://shop-demo.invalid every 10 minutes** to get told when it recovers.
+[+  13.6s] 
+[+  13.6s] === Scenario 3: diagnosis - expired TLS certificate and an HTTP 500 app crash in one message ===
+[+  13.6s] USER → SiteRescue: check https://localhost:43473/ and http://127.0.0.1:46613/api
+[+  13.7s] SITERESCUE → user:
+    🛟 **Checking now** (job `8fb40888c6`, planner: rules)
+    1. DNS lookup localhost
+    2. HTTP check https://localhost:43473/
+    3. TLS certificate localhost
+    4. Remote check from hub worker https://localhost:43473/
+    5. DNS lookup 127.0.0.1
+    6. HTTP check http://127.0.0.1:46613/api
+    7. Remote check from hub worker http://127.0.0.1:46613/api
+    8. Diagnose localhost:43473 + draft status message
+    9. Diagnose 127.0.0.1:46613 + draft status message
+[+  15.6s] SITERESCUE → user:
+    🔴 **localhost: TLS certificate has EXPIRED**
+    **What's going on:** The HTTPS certificate is expired, so browsers show a full-page security warning and most visitors leave.
+    _The hub worker sees the same failure, so it's not just my network._
+    **Try this:**
+    1. Renew the certificate now (Let's Encrypt: `sudo certbot renew` then reload nginx/Apache)
+    2. Check why auto-renewal didn't run (`systemctl list-timers | grep certbot` or your host's SSL panel)
+    3. If you use a CDN (Cloudflare etc.), check its edge certificate status
+    **Draft status message:**
+    > [Investigating - service disruption] localhost
+    > 2026-12-13 06:53 UTC
+    > localhost: TLS certificate has EXPIRED.
+    > Visitors may be unable to reach the site.
+    > What we know: The HTTPS certificate is expired, so browsers show a full-page security warning and most visitors leave.
+    > We're working on it and will post an update within 30 minutes.
+    
+    🔴 **127.0.0.1 is DOWN: HTTP 500 server error**
+    **What's going on:** The application is crashing while handling the request.
+    _The hub worker sees the same failure, so it's not just my network._
+    **Try this:**
+    1. Check the application error log for the stack trace
+    2. Roll back the most recent deploy
+    3. Check the database / external services the app depends on
+    **Draft status message:**
+    > [Investigating - service disruption] 127.0.0.1
+    > 2026-12-13 06:53 UTC
+    > 127.0.0.1 is DOWN: HTTP 500 server error.
+    > Visitors may be unable to reach the site.
+    > What we know: The application is crashing while handling the request.
+    > We're working on it and will post an update within 30 minutes.
+    
+    **Checks** (job `8fb40888c6`):
+    ✅ DNS lookup localhost: localhost resolves to ::1, 127.0.0.1 (system resolver)
+    ✅ HTTP check https://localhost:43473/: https://localhost:43473/: FAILED (cert_expired) certificate has expired after 3 ms
+    ✅ TLS certificate localhost: TLS PROBLEM: cert_expired - certificate has expired
+    ✅ Remote check from hub worker https://localhost:43473/: from hub worker tools-worker-1: https://localhost:43473/: FAILED (cert_expired) [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: certificate has expired (_ssl.c:1011) after 2 ms
+    ✅ DNS lookup 127.0.0.1: 127.0.0.1 resolves to 127.0.0.1 (literal IP (no DNS needed))
+    ✅ HTTP check http://127.0.0.1:46613/api: HTTP 500 in 0 ms, title "500 Internal Server Error"
+    ✅ Remote check from hub worker http://127.0.0.1:46613/api: from hub worker tools-worker-1: HTTP 500 in 1 ms
+    
+    Want me to send the draft? Say **send the alert to you@example.com**, or **watch https://localhost:43473/ every 10 minutes** to get told when it recovers.
+[+  15.6s] 
+[+  15.6s] === Scenario 4: alert drafted, user CONFIRMS -> sent through the hub outbox (hub gate + approver identity) ===
+[+  15.6s] USER → SiteRescue: my site http://127.0.0.1:46613/gateway is down, alert ops@example.com
+[+  15.7s] SITERESCUE → user:
+    🛟 **Checking now** (job `5d2cf7f2a0`, planner: rules)
+    1. DNS lookup 127.0.0.1
+    2. HTTP check http://127.0.0.1:46613/gateway
+    3. Remote check from hub worker http://127.0.0.1:46613/gateway
+    4. Diagnose 127.0.0.1:46613 + draft status message
+    5. Send alert to ops@example.com (only if a problem is found)  🔒 asks you first
+[+  16.7s] SITERESCUE → user:
+    🔒 Step 5 needs your explicit confirmation before I send this alert to **ops@example.com** (subject: [DOWN] 127.0.0.1)
+    > [Investigating - service disruption] 127.0.0.1
+    > 2026-12-13 06:53 UTC
+    > 127.0.0.1 is DOWN: HTTP 502 Bad Gateway.
+    > Visitors may be unable to reach the site.
+    > What we know: The proxy / load balancer is up, but the application behind it isn't responding.
+    > We're working on it and will post an update within 30 minutes.
+    
+    Reply **confirm** to send it, or **cancel** to skip it.
+[+  16.7s]     [ASI interactive card: kind=review title='Send this alert?' rows=['Job=5d2cf7f2a0', 'Step=5. send_alert', 'Gate=outbound', 'To=ops@example.com', 'Subject=[DOWN] 127.0.0.1', 'Message=[Investigating - service disruption] 127']]
+[+  16.7s] USER → SiteRescue: confirm
+[+  16.7s] SITERESCUE → user:
+    Confirmed. Running step 5 (send_alert)…
+[+  17.7s] SITERESCUE → user:
+    🔴 **127.0.0.1 is DOWN: HTTP 502 Bad Gateway**
+    **What's going on:** The proxy / load balancer is up, but the application behind it isn't responding.
+    _The hub worker sees the same failure, so it's not just my network._
+    **Try this:**
+    1. Restart the app process behind the proxy (gunicorn/node/php-fpm…)
+    2. Check the app logs for a crash at startup
+    3. Check the upstream port in the proxy config
+    **Draft status message:**
+    > [Investigating - service disruption] 127.0.0.1
+    > 2026-12-13 06:53 UTC
+    > 127.0.0.1 is DOWN: HTTP 502 Bad Gateway.
+    > Visitors may be unable to reach the site.
+    > What we know: The proxy / load balancer is up, but the application behind it isn't responding.
+    > We're working on it and will post an update within 30 minutes.
+    
+    **Checks** (job `5d2cf7f2a0`):
+    ✅ DNS lookup 127.0.0.1: 127.0.0.1 resolves to 127.0.0.1 (literal IP (no DNS needed))
+    ✅ HTTP check http://127.0.0.1:46613/gateway: HTTP 502 in 0 ms, title "502 Bad Gateway"
+    ✅ Remote check from hub worker http://127.0.0.1:46613/gateway: from hub worker tools-worker-1: HTTP 502 in 1 ms
+    ✅ Send alert to ops@example.com: delivered to ops@example.com via outbox:/tmp/tmpzpzo2_0_/outbox.jsonl
+[+  17.7s] 
+[+  17.7s] === Scenario 5: alert drafted, user CANCELS -> nothing is sent ===
+[+  17.7s] USER → SiteRescue: http://127.0.0.1:46613/maint isn't loading, email ops@example.com
+[+  17.7s] SITERESCUE → user:
+    🛟 **Checking now** (job `f8766ef742`, planner: rules)
+    1. DNS lookup 127.0.0.1
+    2. HTTP check http://127.0.0.1:46613/maint
+    3. Remote check from hub worker http://127.0.0.1:46613/maint
+    4. Diagnose 127.0.0.1:46613 + draft status message
+    5. Send alert to ops@example.com (only if a problem is found)  🔒 asks you first
+[+  18.7s] SITERESCUE → user:
+    🔒 Step 5 needs your explicit confirmation before I send this alert to **ops@example.com** (subject: [DOWN] 127.0.0.1)
+    > [Investigating - service disruption] 127.0.0.1
+    > 2026-12-13 06:53 UTC
+    > 127.0.0.1 is DOWN: HTTP 503 Service Unavailable.
+    > Visitors may be unable to reach the site.
+    > What we know: The server says it is temporarily unavailable: maintenance mode, overload, or no healthy backends.
+    > We're working on it and will post an update within 30 minutes.
+    
+    Reply **confirm** to send it, or **cancel** to skip it.
+[+  18.7s]     [ASI interactive card: kind=review title='Send this alert?' rows=['Job=f8766ef742', 'Step=5. send_alert', 'Gate=outbound', 'To=ops@example.com', 'Subject=[DOWN] 127.0.0.1', 'Message=[Investigating - service disruption] 127']]
+[+  18.7s] USER → SiteRescue: cancel
+[+  18.7s] SITERESCUE → user:
+    OK, step 5 (send_alert) will NOT run. Nothing was sent.
+[+  18.7s] SITERESCUE → user:
+    🔴 **127.0.0.1 is DOWN: HTTP 503 Service Unavailable**
+    **What's going on:** The server says it is temporarily unavailable: maintenance mode, overload, or no healthy backends.
+    _The hub worker sees the same failure, so it's not just my network._
+    **Try this:**
+    1. Turn off maintenance mode if a deploy got stuck
+    2. Check resource limits / autoscaling
+    3. Check the load balancer has healthy targets
+    **Draft status message:**
+    > [Investigating - service disruption] 127.0.0.1
+    > 2026-12-13 06:53 UTC
+    > 127.0.0.1 is DOWN: HTTP 503 Service Unavailable.
+    > Visitors may be unable to reach the site.
+    > What we know: The server says it is temporarily unavailable: maintenance mode, overload, or no healthy backends.
+    > We're working on it and will post an update within 30 minutes.
+    
+    **Checks** (job `f8766ef742`):
+    ✅ DNS lookup 127.0.0.1: 127.0.0.1 resolves to 127.0.0.1 (literal IP (no DNS needed))
+    ✅ HTTP check http://127.0.0.1:46613/maint: HTTP 503 in 1 ms, title "Maintenance"
+    ✅ Remote check from hub worker http://127.0.0.1:46613/maint: from hub worker tools-worker-1: HTTP 503 in 1 ms
+    ⏭️ Send alert to ops@example.com: cancelled by user
+[+  18.7s] 
+[+  18.7s] === Scenario 6: follow-up: send the last draft, confirmed by clicking the ASI:One review card ===
+[+  18.7s] USER → SiteRescue: send the alert to status@example.com
+[+  18.7s] SITERESCUE → user:
+    Using the last drafted alert for http://127.0.0.1:46613/maint.
+[+  18.8s] SITERESCUE → user:
+    🔒 Step 1 needs your explicit confirmation before I send this alert to **status@example.com** (subject: [DOWN] 127.0.0.1)
+    > [Investigating - service disruption] 127.0.0.1
+    > 2026-12-13 06:53 UTC
+    > 127.0.0.1 is DOWN: HTTP 503 Service Unavailable.
+    > Visitors may be unable to reach the site.
+    > What we know: The server says it is temporarily unavailable: maintenance mode, overload, or no healthy backends.
+    > We're working on it and will post an update within 30 minutes.
+    
+    Reply **confirm** to send it, or **cancel** to skip it.
+[+  18.8s]     [ASI interactive card: kind=review title='Send this alert?' rows=['Job=ac0a3ac396', 'Step=1. send_alert', 'Gate=outbound', 'To=status@example.com', 'Subject=[DOWN] 127.0.0.1', 'Message=[Investigating - service disruption] 127']]
+[+  18.8s] USER → SiteRescue: {"action": "confirm", "job": "ac0a3ac396", "step": 1}
+[+  18.8s] SITERESCUE → user:
+    Confirmed. Running step 1 (send_alert)…
+[+  19.7s] SITERESCUE → user:
+    📨 Alert sent to status@example.com.
+    **Checks** (job `ac0a3ac396`):
+    ✅ Send alert to status@example.com: delivered to status@example.com via outbox:/tmp/tmpzpzo2_0_/outbox.jsonl
+[+  19.7s] 
+[+  19.7s] === Scenario 7: watch - every 5 minutes (compressed); site goes down; alert in chat; email after confirm; stop ===
+[+  19.7s] (test harness: GET __control?flaky=up -> flaky=up)
+[+  19.7s] USER → SiteRescue: watch http://127.0.0.1:46613/flaky every 5 minutes and alert ops@example.com
+[+  19.8s] SITERESCUE → user:
+    👀 Watching **http://127.0.0.1:46613/flaky** every 5 min. Watch id `0242e8`.
+    First check: 🟢 127.0.0.1 looks healthy.
+    If it goes down or recovers I'll message you here and draft an email to ops@example.com; nothing is emailed until you **confirm**.
+    Say **watches** to list them or **stop watching http://127.0.0.1:46613/flaky** to stop.
+[+  19.8s] USER → SiteRescue: watches
+[+  19.8s] SITERESCUE → user:
+    **Active watches** (1/5):
+    • `0242e8` http://127.0.0.1:46613/flaky every 5 min, last state: ok, email alert → ops@example.com (asks you first)
+[+  19.8s] (test harness: GET __control?flaky=down -> flaky=down)
+[+  19.8s] (waiting for the agent to report on its own…)
+[+  23.7s] SITERESCUE → user:
+    🔴 **Watch alert:** 127.0.0.1 is DOWN: HTTP 502 Bad Gateway
+    
+    **Likely cause:** The proxy / load balancer is up, but the application behind it isn't responding.
+    **Try this:**
+    1. Restart the app process behind the proxy (gunicorn/node/php-fpm…)
+    2. Check the app logs for a crash at startup
+    3. Check the upstream port in the proxy config
+[+  23.7s] SITERESCUE → user:
+    🔒 Step 1 needs your explicit confirmation before I send this alert to **ops@example.com** (subject: [DOWN] 127.0.0.1)
+    > [Investigating - service disruption] 127.0.0.1
+    > 2026-12-13 06:53 UTC
+    > 127.0.0.1 is DOWN: HTTP 502 Bad Gateway.
+    > Visitors may be unable to reach the site.
+    > What we know: The proxy / load balancer is up, but the application behind it isn't responding.
+    > We're working on it and will post an update within 30 minutes.
+    
+    Reply **confirm** to send it, or **cancel** to skip it.
+[+  23.7s]     [ASI interactive card: kind=review title='Send this alert?' rows=['Job=161b631cef', 'Step=1. send_alert', 'Gate=outbound', 'To=ops@example.com', 'Subject=[DOWN] 127.0.0.1', 'Message=[Investigating - service disruption] 127']]
+[+  23.7s] USER → SiteRescue: confirm
+[+  23.8s] SITERESCUE → user:
+    Confirmed. Running step 1 (send_alert)…
+[+  24.7s] SITERESCUE → user:
+    📨 Alert sent to ops@example.com.
+    **Checks** (job `161b631cef`):
+    ✅ Send alert to ops@example.com: delivered to ops@example.com via outbox:/tmp/tmpzpzo2_0_/outbox.jsonl
+[+  24.7s] USER → SiteRescue: stop watching http://127.0.0.1:46613/flaky
+[+  24.8s] SITERESCUE → user:
+    Stopped watching http://127.0.0.1:46613/flaky.
+    No active watches.
+[+  24.8s] === all scenarios finished ===
 
 === Hub-side evidence (admin view) ===
-t_49dc4806423b kind=http_get     status=done      worker=tools-worker-1 attempts=1 title='[7f5209ef25#1] Fetch https://example.com'
-t_034e30f28c4d kind=shell        status=done      worker=tools-worker-1 attempts=1 title='[7f5209ef25#2] run `python3 -c "print(sum(range(101)))"`'
-t_8839ade22fa3 kind=send_message status=done      worker=tools-worker-1 attempts=1 title='[7f5209ef25#5] email the summary to demo@example.com'
-t_a9bafea3c21e kind=payment      status=done      worker=tools-worker-1 attempts=1 title='[cc5b5d0964#2] pay 59.97 USD to bob-design'
-t_8f798a78d9af kind=http_get     status=failed    worker=tools-worker-1 attempts=2 title='[e5ff39c76f#1] Fetch http://127.0.0.1:9/nothing-here'
-t_d6d9f21496a5 kind=http_get     status=failed    worker=tools-worker-1 attempts=2 title='[e5ff39c76f#1] Fetch http://127.0.0.1:9/nothing-here'
+t_30e83f4b7803 kind=site_check   status=done      worker=tools-worker-1 attempts=1 title='[61f9dcb9a2#4] Remote check from hub worker https://localhost:37821/'
+t_f71245739eb8 kind=site_check   status=done      worker=tools-worker-1 attempts=1 title='[2ea2b15565#4] Remote check from hub worker https://shop-demo.invalid'
+t_32995a5fd11c kind=site_check   status=done      worker=tools-worker-1 attempts=1 title='[8fb40888c6#4] Remote check from hub worker https://localhost:43473/'
+t_6db8a1036bcb kind=site_check   status=done      worker=tools-worker-1 attempts=1 title='[8fb40888c6#7] Remote check from hub worker http://127.0.0.1:46613/api'
+t_d0dbf3f03981 kind=site_check   status=done      worker=tools-worker-1 attempts=1 title='[5d2cf7f2a0#3] Remote check from hub worker http://127.0.0.1:46613/gat'
+t_ac91e019b61e kind=send_message status=done      worker=tools-worker-1 attempts=1 title='[5d2cf7f2a0#5] Send alert to ops@example.com'
+t_cd058550e5e1 kind=site_check   status=done      worker=tools-worker-1 attempts=1 title='[f8766ef742#3] Remote check from hub worker http://127.0.0.1:46613/mai'
+t_7f268ace0931 kind=send_message status=done      worker=tools-worker-1 attempts=1 title='[ac0a3ac396#1] Send alert to status@example.com'
+t_883c29cd574c kind=send_message status=done      worker=tools-worker-1 attempts=1 title='[161b631cef#1] Send alert to ops@example.com'
 
 approval events:
-  approved task=t_8839ade22fa3 by=chat-approver data={"evidence": {"chat_user": "agent1q24pz9ux0x38s0pr7schjysgj82zta0xjryhz3nyrkf9r0s44mnzk3re663", "chat_msg_id": "14fbe205-8d12-473b-976e-b5496f545957", "ts": 1797140728.3880334, "gate": "outbound"}}
-  approved task=t_a9bafea3c21e by=chat-approver data={"evidence": {"chat_user": "agent1q24pz9ux0x38s0pr7schjysgj82zta0xjryhz3nyrkf9r0s44mnzk3re663", "chat_msg_id": "80da6542-6f9f-48c1-881e-dc697f77fee9", "ts": 1797140729.4774802, "gate": "payment"}}
+  approved task=t_ac91e019b61e by=chat-approver data={"evidence": {"chat_user": "agent1qdk44gnc5uu854zdlud60q6d5qr3q406qkh5ldxgveaj5pa5vu9vxvn6kwu", "chat_msg_id": "edb3fce7-e11a-4054-a056-1e5f9f831b0b", "ts": 1797144815.3574011, "gate": "outbound"}}
+  approved task=t_7f268ace0931 by=chat-approver data={"evidence": {"chat_user": "agent1qdk44gnc5uu854zdlud60q6d5qr3q406qkh5ldxgveaj5pa5vu9vxvn6kwu", "chat_msg_id": "44ca1d06-e899-47d2-a4fd-982aa7a660cd", "ts": 1797144817.4640827, "gate": "outbound"}}
+  approved task=t_883c29cd574c by=chat-approver data={"evidence": {"chat_user": "agent1qdk44gnc5uu854zdlud60q6d5qr3q406qkh5ldxgveaj5pa5vu9vxvn6kwu", "chat_msg_id": "cfdc54e2-4bd1-452d-8620-5a1bc14dbcdd", "ts": 1797144822.4250536, "gate": "outbound"}}
 
-outbox written by the hub worker (send_message step):
-{"ts": 1797140728.7758288, "to": "demo@example.com", "subject": "AgentMesh job result", "body": "• Example Domain (HTTP 200, 577 bytes): Example Domain This domain is for use in documentation examples without needing permission.\n• 5050\n• text-stats: 38 words, 271 chars, 2 sentences; top words: domain(3), http(2), example(2), analyze(1), page(1)", "task": "t_8839ade22fa3"}
+outbox written by the hub worker (send_alert steps):
+  to=ops@example.com subject='[DOWN] 127.0.0.1'
+    [Investigating - service disruption] 127.0.0.1
+    2026-12-13 06:53 UTC
+    127.0.0.1 is DOWN: HTTP 502 Bad Gateway.
+    Visitors may be unable to reach the site.
+    What we know: The proxy / load balancer is up, but the application behind it isn't responding.
+    We're working on it and will post an update within 30 minutes.
+  to=status@example.com subject='[DOWN] 127.0.0.1'
+    [Investigating - service disruption] 127.0.0.1
+    2026-12-13 06:53 UTC
+    127.0.0.1 is DOWN: HTTP 503 Service Unavailable.
+    Visitors may be unable to reach the site.
+    What we know: The server says it is temporarily unavailable: maintenance mode, overload, or no healthy backends.
+    We're working on it and will post an update within 30 minutes.
+  to=ops@example.com subject='[DOWN] 127.0.0.1'
+    [Investigating - service disruption] 127.0.0.1
+    2026-12-13 06:53 UTC
+    127.0.0.1 is DOWN: HTTP 502 Bad Gateway.
+    Visitors may be unable to reach the site.
+    What we know: The proxy / load balancer is up, but the application behind it isn't responding.
+    We're working on it and will post an update within 30 minutes.
 
-client exit code: 0
+=== Automatic checks ===
+PASS scenario 1 healthy + remote check + second opinion
+PASS scenario 2 DNS failure diagnosed
+PASS scenario 3 expired cert + 500 diagnosed
+PASS scenario 4/6 emails sent only after confirm
+PASS scenario 5 cancel sent nothing
+PASS scenario 7 watch alert
+PASS every send_message hub task approved with chat evidence
+PASS client finished all scenarios
+
+8/8 checks passed; client exit code: 0

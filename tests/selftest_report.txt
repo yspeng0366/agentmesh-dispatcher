@@ -1,11 +1,11 @@
-2026-12-13 05:45:13  python 3.12.16
+2026-12-13 06:53:06  python 3.12.16
 PASS 01 hub 启动 /healthz
 PASS 02 注册 6 个 agent 并拿到 token
 PASS 03 错误 token 被拒 401
 PASS 04 能力路由→本地 shell worker 执行并回传  [42]
 PASS 05 不在白名单的命令被拒执行  [command 'rm' not in allowlist ['/usr/local/bin/python3', 'python3']]
 PASS 06 agent 用 CLI 领任务/交结果  [17 个作品, 获赞+收藏 17438]
-PASS 07 400KB 截图走 artifact + 签名链接可下载且校验一致  [上传+回报 0.08s]
+PASS 07 400KB 截图走 artifact + 签名链接可下载且校验一致  [上传+回报 0.09s]
 PASS 08 篡改签名被拒
 PASS 09 只会打开网页的 agent 用 GET 链接完成任务  [OK 已记录]
 PASS 10 MCP: initialize/tools.list/领任务/交结果/反向派发
@@ -13,7 +13,7 @@ PASS 11 A2A: agent card + message/send + tasks/get
 PASS 12 沙盒失联→租约过期自动重派，旧执行者/他人回报被拒
 PASS 13 幂等：同 key 只建一个任务；重复 ACK 不覆盖结果
 PASS 14 花钱类任务必须人工批准；agent 不能自批
-PASS 15 并发 200 任务 × 8 worker：不重复不遗漏  [200 完成, 重复 0, 用时 1.8s, 112 任务/秒]
+PASS 15 并发 200 任务 × 8 worker：不重复不遗漏  [200 完成, 重复 0, 用时 1.7s, 121 任务/秒]
 PASS 16 邮件网关：白名单内解析成任务，陌生发件人丢弃
 PASS 18 MCP URL 内嵌 token（给不能填 Header 的连接器界面）
 PASS 17 hub 自带客户端分发 /client.py
@@ -29,5 +29,8 @@ PASS 27 [E7] lease and heartbeat are clamped to <= 900s  [lease=900s heartbeat_e
 PASS 28 [E11] revoke: tokens dead immediately, leased task requeued; rotate re-enables with fresh token
 PASS 29 [E9] negative Content-Length rejected (400), no hung thread  [HTTP/1.1 400 Bad Request]
 PASS 30 [E8] idempotency keys are scoped per creator (no cross-tenant read)
+PASS 31 [SiteRescue] hub worker remote site_check: not gated, real HTTP status/time/keyword from the worker  [ok=200 bad=500]
+PASS 32 [SiteRescue] remote site_check reports DNS failure instead of crashing  [[Errno -2] Name or service not known]
+PASS 33 [SiteRescue] alert email task is gated by the hub even if the caller says requires_approval=false  [awaiting_approval]
 
-30/30 PASS
+33/33 PASS

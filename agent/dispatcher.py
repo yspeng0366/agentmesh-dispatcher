@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """
-AgentMesh Dispatcher - uAgents mailbox agent speaking the Agent Chat Protocol (AgentChatProtocol 0.3.0).
+AgentMesh SiteRescue - website incident responder as a uAgents mailbox agent speaking the
+Agent Chat Protocol (AgentChatProtocol 0.3.0). Engine: dispatcher_core.py.
 
 Env:
   AGENT_SEED            secret seed phrase -> stable agent address (required in production)
   ASI1_API_KEY          optional; enables the ASI:One LLM planner/summarizer (rule-based fallback otherwise)
-  MESH_HUB, MESH_TOKEN  optional AgentMesh hub + this dispatcher's token (caps: dispatch)
+  MESH_HUB, MESH_TOKEN  optional AgentMesh hub + this agent's token (caps: dispatch); enables remote checks from hub workers
   MESH_APPROVER_TOKEN   optional separate hub identity with the `approve` cap; used ONLY after the chat user confirms
   AGENT_PORT (8000), AGENT_MAILBOX (1), AGENT_ENDPOINT (unset -> mailbox), LOCAL_RESOLVE (JSON {address: endpoint}, tests)
-  STEP_TIMEOUT (120), AGENT_TIMEOUT (45)
+  STEP_TIMEOUT (120), AGENT_TIMEOUT (45), HTTP_TIMEOUT (10), SLOW_MS (3000)
 Run:  python3 agent/dispatcher.py
 """
 import asyncio
@@ -29,7 +30,7 @@ SEED = os.environ.get("AGENT_SEED")
 if not SEED:
     sys.exit("AGENT_SEED is required (any long random phrase; it determines the agent address - keep it secret)")
 
-kw = dict(name="agentmesh-dispatcher", seed=SEED, port=int(os.environ.get("AGENT_PORT", "8000")))
+kw = dict(name="agentmesh-siterescue", seed=SEED, port=int(os.environ.get("AGENT_PORT", "8000")))
 if os.environ.get("AGENT_ENDPOINT"):
     kw["endpoint"] = [os.environ["AGENT_ENDPOINT"]]
 else:

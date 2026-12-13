@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """End-to-end self test: starts a real hub, simulates 6 kinds of agents.
-18 original v1 scenarios + v2 security regression tests (19-30) for every flaw found in review.
+18 original v1 scenarios + v2 security regression tests (19-30) for every flaw found in review
++ v3 SiteRescue hub checks (31-33): remote site_check by a tools worker, DNS failure, gated alert email.
   python3 tests/selftest.py"""
 import json, os, random, shutil, socket, subprocess, sys, tempfile, threading, time, urllib.parse, urllib.request
 
@@ -325,6 +326,37 @@ def main():
         check("30 [E8] idempotency keys are scoped per creator (no cross-tenant read)",
               ok2["created"] is True and ok2["task"]["id"] != mk["id"] and "muse secret" not in json.dumps(ok2))
         admin.req("POST", f"/v1/tasks/{mk['id']}/cancel"); admin.req("POST", f"/v1/tasks/{ok2['task']['id']}/cancel")
+
+        # --- v3 SiteRescue: remote website checks run by a hub tools worker (second vantage point)
+        sys.path.insert(0, os.path.join(ROOT, "tests"))
+        import site_fixtures
+        site = site_fixtures._serve()
+        surl = f"http://127.0.0.1:{site.server_address[1]}"
+        sr = reg("siterescue", ["dispatch"], ["http"]); SR = Mesh(hub, sr["token"])
+        pw = reg("probe-worker", ["http", "outbox"], ["http"])
+        ok_t = SR.dispatch("remote check ok", kind="site_check", required_caps=["http"], target="probe-worker",
+                           payload={"url": surl + "/", "keyword": "Welcome"})["task"]
+        bad_t = SR.dispatch("remote check 500", kind="site_check", required_caps=["http"], target="probe-worker", payload={"url": surl + "/api"})["task"]
+        dns_t = SR.dispatch("remote check dns", kind="site_check", required_caps=["http"], target="probe-worker",
+                            payload={"url": "https://shop-demo.invalid/"})["task"]
+        queued = [t["status"] for t in (ok_t, bad_t, dns_t)]
+        penv = dict(os.environ, MESH_HUB=hub, MESH_TOKEN=pw["token"])
+        for _ in range(3):
+            subprocess.run([sys.executable, os.path.join(ROOT, "clients", "mesh_client.py"), "worker", "--mode", "tools",
+                            "--once"], env=penv, capture_output=True, timeout=60)
+        r_ok, r_bad, r_dns = (SR.status(t["id"])["task"] for t in (ok_t, bad_t, dns_t))
+        check("31 [SiteRescue] hub worker remote site_check: not gated, real HTTP status/time/keyword from the worker",
+              queued == ["queued"] * 3 and r_ok["status"] == "done" and r_ok["result"]["status"] == 200
+              and r_ok["result"]["keyword_found"] is True and r_bad["result"]["status"] == 500
+              and r_ok["assigned_to"] == "probe-worker", f"ok={r_ok['result'].get('status')} bad={r_bad['result'].get('status')}")
+        check("32 [SiteRescue] remote site_check reports DNS failure instead of crashing",
+              r_dns["status"] == "done" and r_dns["result"]["error_kind"] == "dns", r_dns["result"].get("error"))
+        al = SR.dispatch("alert ops", kind="send_message", required_caps=["outbox"],
+                         payload={"to": "ops@example.com", "subject": "[DOWN] shop", "body": "down"},
+                         requires_approval=False)["task"]
+        check("33 [SiteRescue] alert email task is gated by the hub even if the caller says requires_approval=false",
+              al["status"] == "awaiting_approval", al["status"])
+        site.shutdown()
     finally:
         proc.terminate(); proc.wait(5); shutil.rmtree(tmp, ignore_errors=True)
 

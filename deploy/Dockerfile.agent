@@ -1,4 +1,4 @@
-# AgentMesh Dispatcher (mailbox uAgent). Build from repo root:  docker build -f deploy/Dockerfile.agent -t agentmesh-dispatcher .
+# AgentMesh SiteRescue (mailbox uAgent). Build from repo root:  docker build -f deploy/Dockerfile.agent -t agentmesh-siterescue .
 FROM python:3.12-slim
 WORKDIR /app
 COPY requirements.txt .

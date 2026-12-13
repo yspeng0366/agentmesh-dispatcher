@@ -1,17 +1,19 @@
-[mesh] worker started mode=tools hub=http://127.0.0.1:54935
-[mesh] got t_9a1e27fe0b37 [12e72adb9b#1] Fetch https://example.com
-[mesh] t_9a1e27fe0b37 -> done
-[mesh] got t_25fedb1001b1 [12e72adb9b#2] run `python3 -c "print(sum(range(101)))"`
-[mesh] t_25fedb1001b1 -> done
-[mesh] got t_9b4d23011288 [12e72adb9b#5] email the summary to demo@example.com
-[mesh] t_9b4d23011288 -> done
-[mesh] got t_7e2f45f297d9 [9abdb24c35#2] pay 59.97 USD to bob-design
-[mesh] t_7e2f45f297d9 -> done
-[mesh] got t_8b135ed58b30 [dfd0bc648b#1] Fetch http://127.0.0.1:9/nothing-here
-[mesh] t_8b135ed58b30 -> error
-[mesh] got t_8b135ed58b30 [dfd0bc648b#1] Fetch http://127.0.0.1:9/nothing-here
-[mesh] t_8b135ed58b30 -> error
-[mesh] got t_907549d65296 [dfd0bc648b#1] Fetch http://127.0.0.1:9/nothing-here
-[mesh] t_907549d65296 -> error
-[mesh] got t_907549d65296 [dfd0bc648b#1] Fetch http://127.0.0.1:9/nothing-here
-[mesh] t_907549d65296 -> error
+[mesh] worker started mode=tools hub=http://127.0.0.1:51161
+[mesh] got t_7be91c0135ac [cf831440b5#4] Remote check from hub worker https://localhost:46177/
+[mesh] t_7be91c0135ac -> done
+[mesh] got t_a286d0fe6f7e [f9b250af8d#4] Remote check from hub worker https://shop-demo.invalid
+[mesh] t_a286d0fe6f7e -> done
+[mesh] got t_fc5e78039ece [c63c56c1e0#4] Remote check from hub worker https://localhost:36299/
+[mesh] t_fc5e78039ece -> done
+[mesh] got t_4327ab93fa9d [c63c56c1e0#7] Remote check from hub worker http://127.0.0.1:43163/api
+[mesh] t_4327ab93fa9d -> done
+[mesh] got t_fb682e712689 [33335b6795#3] Remote check from hub worker http://127.0.0.1:43163/gateway
+[mesh] t_fb682e712689 -> done
+[mesh] got t_eef7e1535698 [33335b6795#5] Send alert to ops@example.com
+[mesh] t_eef7e1535698 -> done
+[mesh] got t_50ab1cb40ba2 [ad24d7378d#3] Remote check from hub worker http://127.0.0.1:43163/maint
+[mesh] t_50ab1cb40ba2 -> done
+[mesh] got t_c776db0f407d [1a39906a73#1] Send alert to status@example.com
+[mesh] t_c776db0f407d -> done
+[mesh] got t_9918a6c42892 [fdbb8b55ee#1] Send alert to ops@example.com
+[mesh] t_9918a6c42892 -> done

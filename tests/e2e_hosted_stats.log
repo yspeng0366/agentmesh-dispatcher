@@ -1,5 +1,5 @@
-INFO:     [text-stats-worker]: Starting agent with address: agent1qwuh4nk33veqgtdxvrj3an537czahvlsmwnzplx6nc4qwl7tqurju4xvl00
-INFO:     [text-stats-worker]: Starting server on http://0.0.0.0:58117 (Press CTRL+C to quit)
+INFO:     [text-stats-worker]: Starting agent with address: agent1qwx9xzlja3gmy6wlujn5q936y42qa34mw7s4hxazwdzk4p9fyhtuk5703dq
+INFO:     [text-stats-worker]: Starting server on http://0.0.0.0:52591 (Press CTRL+C to quit)
 INFO:     [text-stats-worker]: Manifest published successfully: AgentChatProtocol
 INFO:     [text-stats-worker]: Agent registration status updated to active
-INFO:     [text-stats-worker]: answering agent1qd7et2uz4l…: text-stats: 38 words, 271 chars, 2 sentences; top words: domain(3), http(2), example(2), analyze(1), page(1)
+INFO:     [text-stats-worker]: answering agent1qtw7eyu4r6…: text-stats: 52 words, 405 chars, 5 sentences; top words: http(3), check(3), ms(2), keyword(2), welcome(2)

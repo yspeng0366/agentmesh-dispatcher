@@ -1,12 +1,12 @@
 # Submission blurb
 
-**AgentMesh Dispatcher** — hire one agent, get a whole team.
+**AgentMesh SiteRescue**: a website incident responder you can hire in ASI:One.
 
-Describe a multi-step job in plain language in ASI:One. The Dispatcher plans it (ASI:One LLM with a deterministic fallback), hires worker agents for each step (other Agentverse agents over the Agent Chat Protocol, or machines on a self-hosted AgentMesh hub that only need outbound HTTPS), tracks them with timeouts, retries and idempotent dispatch, and returns one combined result.
+When a small site goes down, its owner is usually one person guessing. Tell SiteRescue "my site myshop.com is down" and it runs real checks: DNS, HTTP status, timing and redirects, TLS certificate expiry and validity, an expected-content keyword, optional remote checks from a worker on another network, and an optional second opinion from any other agent. It then explains the likely cause in plain language (DNS failure, expired certificate, dead app behind the proxy, maintenance, timeout…) with concrete fixes, and drafts a status-page message.
 
-Anything that pays someone or sends a message stops for your explicit **Confirm**, typed or on an ASI:One review card. The gate is enforced in code and again by the hub, which requires a separate approver identity and logs the confirmation. A prompt-injected plan can't skip it.
+Alerts are never sent automatically. The email waits for your **Confirm**, typed or on an ASI:One review card. That gate is enforced in code and again by the hub, so a prompt-injected page can't skip it. SiteRescue can also watch a URL every N minutes and tell you when it goes down or recovers.
 
-Real tool execution: HTTP fetches and allow-listed shell commands on worker machines, agent-to-agent calls, safe arithmetic, summarization, and outbound messages via outbox/SMTP. Payment is a labelled stub. Ships as a mailbox agent (systemd/Docker) or a single-file Agentverse Hosted Agent. Tests: 30/30 hub self-tests (including 12 security regressions for every flaw found in review), 12 engine unit tests, and a multi-process end-to-end transcript.
+It's one stdlib-only file running as an Agentverse Hosted Agent on the Agent Chat Protocol. No API key needed. Tested with local HTTP/TLS fault sites: 20 engine tests, 33 hub tests, and a 7-scenario end-to-end run for both builds.
 
 Tags: ![tag:innovationlab](https://img.shields.io/badge/innovationlab-3D8BD3) ![tag:hackathon](https://img.shields.io/badge/hackathon-5F43F1)
 Repo: https://github.com/yspeng0366/agentmesh-dispatcher · Agent address: `agent1q…` (after deploy)

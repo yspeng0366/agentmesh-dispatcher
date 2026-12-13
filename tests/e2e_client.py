@@ -1,7 +1,13 @@
 #!/usr/bin/env python3
-"""Local test user: a second uAgent that talks to the Dispatcher over the Agent Chat Protocol,
-plays scripted scenarios, auto-answers the approval prompts, and writes a transcript."""
-import json, os, sys, time
+"""Local test user: a second uAgent that talks to SiteRescue over the Agent Chat Protocol,
+plays scripted scenarios, answers the confirmation prompts, and writes a transcript.
+
+SCENARIOS = [{"name": str, "steps": [step, ...]}], each step one of:
+  {"say": text, "decision": "confirm"|"cancel"|"card-confirm"|None, "ends": 1}  send text, wait for `ends` end-sessions
+  {"wait": "end", "decision": ...}                                            wait for an unsolicited end-session (watch alert)
+  {"http": url}                                                               GET a URL (e.g. flip the test site down)
+"""
+import json, os, sys, time, urllib.request
 from datetime import datetime, timezone
 from uuid import uuid4
 from uagents import Agent, Context
@@ -9,12 +15,13 @@ from uagents.resolver import RulesBasedResolver
 from uagents_core.contrib.protocols.chat import (ChatAcknowledgement, ChatMessage, EndSessionContent,
                                                   MetadataContent, TextContent)
 
+
 async def _noop():
     return None
 
 
 DISP = os.environ["DISPATCHER_ADDRESS"]
-SCEN = json.loads(os.environ["SCENARIOS"])  # [{"name","text","decision": "confirm"|"cancel"|"card-confirm"|null}]
+SCEN = json.loads(os.environ["SCENARIOS"])
 OUT = os.environ["TRANSCRIPT"]
 agent = Agent(name="e2e-user", seed=os.environ["CLIENT_SEED"], port=int(os.environ["CLIENT_PORT"]),
               endpoint=[f"http://127.0.0.1:{os.environ['CLIENT_PORT']}/submit"],
@@ -22,9 +29,7 @@ agent = Agent(name="e2e-user", seed=os.environ["CLIENT_SEED"], port=int(os.envir
               registration_policy=type("NoReg", (), {"register": lambda self, *a, **k: _noop()})(),
               publish_agent_details=False, report_events=False, enable_agent_inspector=False)
 
-
-
-state = {"i": 0, "t0": time.time()}
+state = {"s": 0, "k": 0, "ends_left": 0, "t0": time.time(), "decision": None, "checks": []}
 
 
 def log(line):
@@ -35,25 +40,43 @@ def log(line):
 
 
 async def say(ctx, text):
-    log(f"USER → dispatcher: {text}")
+    log(f"USER → SiteRescue: {text}")
     await ctx.send(DISP, ChatMessage(timestamp=datetime.now(timezone.utc), msg_id=uuid4(),
                                      content=[TextContent(type="text", text=text)]))
 
 
-async def start_scenario(ctx):
-    if state["i"] >= len(SCEN):
-        log("=== all scenarios finished ===")
-        os._exit(0)
-    s = SCEN[state["i"]]
-    log("")
-    log(f"=== Scenario {state['i'] + 1}: {s['name']} ===")
-    await say(ctx, s["text"])
+async def next_step(ctx):
+    while True:
+        if state["s"] >= len(SCEN):
+            log("=== all scenarios finished ===")
+            os._exit(0)
+        sc = SCEN[state["s"]]
+        if state["k"] == 0:
+            log("")
+            log(f"=== Scenario {state['s'] + 1}: {sc['name']} ===")
+        if state["k"] >= len(sc["steps"]):
+            state["s"] += 1
+            state["k"] = 0
+            continue
+        st = sc["steps"][state["k"]]
+        state["k"] += 1
+        if "http" in st:
+            body = urllib.request.urlopen(st["http"], timeout=5).read().decode()
+            log(f"(test harness: GET {st['http'].split('/', 3)[-1]} -> {body})")
+            continue
+        state["decision"] = st.get("decision")
+        state["ends_left"] = st.get("ends", 1)
+        if "say" in st:
+            await say(ctx, st["say"])
+        else:
+            log("(waiting for the agent to report on its own…)")
+        return
 
 
 @agent.on_event("startup")
 async def go(ctx: Context):
-    log(f"test user address {agent.address}; dispatcher {DISP}")
-    await start_scenario(ctx)
+    log(f"test user address {agent.address}; SiteRescue {DISP}")
+    await next_step(ctx)
 
 
 @agent.on_message(ChatAcknowledgement)
@@ -67,7 +90,7 @@ async def got(ctx: Context, sender: str, msg: ChatMessage):
     end, card = False, None
     for c in msg.content:
         if isinstance(c, TextContent):
-            log("DISPATCHER → user:\n    " + c.text.replace("\n", "\n    "))
+            log("SITERESCUE → user:\n    " + c.text.replace("\n", "\n    "))
         elif isinstance(c, MetadataContent) and c.metadata.get("requires_card_interaction") == "true":
             card = json.loads(c.metadata["card_payload"])
             log(f"    [ASI interactive card: kind={c.metadata['card_kind']} title={card['title']!r} "
@@ -75,14 +98,15 @@ async def got(ctx: Context, sender: str, msg: ChatMessage):
         elif isinstance(c, EndSessionContent):
             end = True
     if card:
-        d = SCEN[state["i"]].get("decision")
+        d = state["decision"]
         if d == "card-confirm":  # what ASI:One sends on a direct @mention card click
             await say(ctx, json.dumps(card["approve_cta"]["selection"]))
         elif d in ("confirm", "cancel"):
             await say(ctx, d)
     if end:
-        state["i"] += 1
-        await start_scenario(ctx)
+        state["ends_left"] -= 1
+        if state["ends_left"] <= 0:
+            await next_step(ctx)
 
 
 if __name__ == "__main__":

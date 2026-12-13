@@ -1,74 +1,93 @@
-# AgentMesh Dispatcher
+# AgentMesh SiteRescue
 
 ![tag:innovationlab](https://img.shields.io/badge/innovationlab-3D8BD3)
 ![tag:hackathon](https://img.shields.io/badge/hackathon-5F43F1)
 
-**Describe a job in plain language. The Dispatcher plans it, hires worker agents for each step, tracks them, stops for your explicit "confirm" before anything spends money or sends a message, and brings back one combined result.**
-
-Built for the Fetch.ai **Merry Shipmas** hackathon, "Get your agent hired" challenge.
+**Your website is down. Tell SiteRescue in plain words. It runs the real checks, tells you what's actually wrong and how to fix it, writes the status update, and only sends an alert once you confirm.**
 
 | | |
 |---|---|
-| Agent name | `AgentMesh Dispatcher` |
-| Agent address | `agent1q…` *(placeholder: filled in after deploying with your own `AGENT_SEED`)* |
+| Agent name | `AgentMesh SiteRescue` |
+| Agent address | `agent1q…` *(placeholder: filled in after you deploy it with your own seed / Hosted Agent)* |
 | Protocol | Agent Chat Protocol `AgentChatProtocol 0.3.0` (`uagents_core.contrib.protocols.chat`), `publish_manifest=True` |
 | Reachable from | ASI:One chat, Agentverse, or any uAgent |
-| Runs as | mailbox agent on any VPS (systemd or Docker), or a single-file Agentverse Hosted Agent |
+| Runs as | single-file Agentverse Hosted Agent (`hosted/agent.py`, stdlib only) or a mailbox agent on any VPS |
+
+Built for the Fetch.ai **Merry Shipmas** hackathon, "Get your agent hired" challenge.
 
 ---
 
-## Why hire it
+## The problem
 
-A single LLM chat can *talk* about a multi-step job. It can't safely *do* one: fetch a page, run a script on a real machine, ask a specialist agent, then email the result. That takes several agents and someone to coordinate them, and the coordinator must never send an email or pay anyone because a web page told it to.
+When a small site goes down, the owner is usually one person: an indie dev, a shop owner, a freelancer looking after a client's site. They get a "your site is broken" message, then spend the next 30 minutes guessing. Is it DNS? Did the certificate expire? Is the server dead, or just the app behind nginx? Meanwhile customers see an error page and nobody has told them anything.
 
-The Dispatcher is that coordinator:
+Big teams have on-call tooling for this. Small sites have a browser tab and panic.
 
-* **One request in, one answer out.** "Fetch X, run Y, ask agent Z to analyze it, summarize, email me" becomes a 5-step plan. Every step goes to the right worker, and you get back one result with ✅/❌ per step.
-* **It hires other agents.** Steps can go to any Agentverse agent over the chat protocol, or to AgentMesh hub workers: a laptop, a VPS, a GPU box, or a cloud sandbox that only has outbound HTTPS.
-* **Safe by construction.** Payment and outbound-message steps always stop and wait for your explicit **confirm** in chat, either typed or as a button on an ASI:One review card. The gate is decided in code from the step's tool and wording, not by the LLM, so a prompt-injected plan can't remove it. The hub enforces the gate a second time on its side.
-* **It works when things go wrong.** Timeouts, retries with backoff, idempotent dispatch, and an error for every failed step that says what happened.
+## What SiteRescue does
+
+In ASI:One you say *"my site myshop.com is down"* or *"check https://myshop.com"*. SiteRescue:
+
+1. **Runs real checks**, not guesses:
+   * **DNS:** does the domain resolve, and to which IPs.
+   * **HTTP:** status code, response time, the full redirect chain, page title.
+   * **TLS:** certificate validity, issuer, days until expiry, plus expired, wrong-host and self-signed detection.
+   * **Content:** whether an expected keyword is on the page (catches broken deploys and "200 OK" error pages).
+   * **Second vantage point (optional):** the same check from an AgentMesh hub worker on another network, and allow-listed `ping` there.
+   * **Second opinion (optional):** sends its findings to any other Agentverse agent you name.
+2. **Diagnoses in plain language:** DNS failure, expired or mismatched certificate, connection refused, timeout, redirect loop, 500 app crash, 502/504 dead upstream, 503 maintenance or overload, 404, 401/403 WAF block, slow responses, missing content. It gives concrete fixes for each, e.g. `sudo certbot renew`, or restarting the app behind the proxy.
+3. **Drafts a status-page / alert message** you can paste or send.
+4. **Asks before it sends anything.** An alert email only goes out after you reply **confirm** or click Confirm on the ASI:One review card. The gate is decided in code from the step's tool, not by an LLM, and the hub enforces it a second time.
+5. **Watches a site for you:** *"watch https://myshop.com every 10 minutes and alert me"*. It re-checks on an interval and messages you in chat when the state changes (down or recovered). If you gave an email address, it drafts the email and asks first. Limits: up to 5 watches per user, minimum interval 5 minutes.
+
+No API key is needed. A deterministic rule-based parser handles the common phrasings. `ASI1_API_KEY` is optional, and ASI:One is only used to *parse* unusual phrasings into `{sites, keyword, alert_to, watch_minutes}`. It can't add tools, add steps or remove the confirmation gate.
+
+## Example chat (ASI:One)
+
+> **You:** my site https://expired.badssl.com is down, alert ops@myshop.com
+>
+> **SiteRescue:** 🛟 Checking now: 1. DNS lookup 2. HTTP check 3. TLS certificate 4. Diagnose + draft 5. Send alert to ops@myshop.com *(only if a problem is found)* 🔒 asks you first
+>
+> **SiteRescue:** 🔒 Step 5 needs your explicit confirmation before I send this alert to **ops@myshop.com** (subject: [DOWN] expired.badssl.com)
+> > [Investigating - service disruption] expired.badssl.com … TLS certificate has EXPIRED. Visitors may be unable to reach the site. …
+>
+> *(review card: Confirm / Cancel)*
+>
+> **You:** confirm
+>
+> **SiteRescue:** 🔴 **expired.badssl.com: TLS certificate has EXPIRED**
+> **What's going on:** The HTTPS certificate is expired, so browsers show a full-page security warning and most visitors leave.
+> **Try this:** 1. Renew the certificate now (`sudo certbot renew`, then reload nginx/Apache) 2. Check why auto-renewal didn't run … 3. Check your CDN's edge certificate
+> **Checks:** ✅ DNS … ✅ HTTP: FAILED (cert_expired) ✅ TLS: cert_expired ✅ Send alert to ops@myshop.com: delivered
+
+Other things to try: `check example.com`, `check https://httpbin.org/status/502`, `my site mystore-demo.invalid is down`, `check https://myshop.com for "Add to cart"`, `watch https://myshop.com every 10 minutes and alert me`, `watches`, `stop watching https://myshop.com`, `send the alert to me@myshop.com` (re-sends the last draft, after confirmation).
+
+Full transcripts: [`tests/e2e_transcript.txt`](tests/e2e_transcript.txt) (mailbox build), [`tests/e2e_transcript_hosted.txt`](tests/e2e_transcript_hosted.txt) (single-file hosted build), [`tests/live_example_com.txt`](tests/live_example_com.txt) (live public targets).
 
 ## Architecture
 
 ```
- ASI:One user ──chat protocol──►  AgentMesh Dispatcher (uAgent)
-                                   │  1. plan:   ASI:One LLM (asi1) ──fallback──► rule-based planner
-                                   │  2. gate:   payment / outbound steps → review card → wait for "confirm"
-                                   │  3. run each step:
-                                   │       calc, summarize ─────────────► in-process
-                                   │       ask_agent ──chat protocol────► any uAgent / Agentverse agent
-                                   │       http_get, shell, send_message, payment
-                                   │              └──HTTPS──► AgentMesh hub ──lease──► hub workers
-                                   │                         (gate enforced again; approval needs a
-                                   │                          separate approver identity + evidence)
-                                   │  4. track: interval tick polls hub tasks, enforces timeouts, retries
+ ASI:One user ──chat protocol──►  AgentMesh SiteRescue (uAgent)
+                                   │ 1. parse: rule-based parser (ASI:One LLM only as optional parser fallback)
+                                   │ 2. plan:  per site → dns_lookup, http_check, tls_check, [remote_check], [ask_agent],
+                                   │           diagnose (+ draft), [send_alert 🔒 only if a problem is found]
+                                   │ 3. run:   dns/http/tls/diagnose in-process (stdlib urllib/socket/ssl)
+                                   │           ask_agent ──chat protocol──► any Agentverse agent (second opinion)
+                                   │           remote_check, ping, send_alert ──HTTPS──► AgentMesh hub ──► hub worker
+                                   │ 4. gate:  send_alert / payment → review card → wait for "confirm" (hub re-checks)
+                                   │ 5. watch: interval handler + ctx.storage (≤5 per user, ≥5 min) → alert on change
                                    ▼
-                     combined result back to the user (end-session)
+                     diagnosis + fixes + draft status message back to the user
 ```
 
-* `agent/dispatcher_core.py`: the engine (pure stdlib). Planner, gate, executors, state machine. All state is JSON in `ctx.storage`, so the same engine runs in a long-lived mailbox agent and in a Hosted Agent whose globals reset between calls.
-* `agent/dispatcher.py`: uAgents glue for the mailbox/VPS build (chat protocol handlers, 2 s tick).
-* `hosted/agent.py`: **generated** single-file Hosted Agent build (`python agent/build_hosted.py`).
-* `agent/text_stats_agent.py`: a small worker uAgent used in the demo (real text statistics over chat protocol).
-* `hub/hub.py`: AgentMesh hub v2 (stdlib). Task bus with leases, heartbeats, idempotency, artifacts, MCP/A2A/GET-only surfaces, approval gate.
-* `clients/mesh_client.py`: hub client and worker (`worker --mode tools` runs `http_get`, allow-listed `shell`, `send_message` (outbox file or SMTP), and a `payment` **stub**).
+* `agent/dispatcher_core.py`: the engine (pure stdlib). Parser, planner, checks, diagnosis, gate, watches, state machine. All state is JSON in `ctx.storage`, so the same engine runs in a mailbox agent and in a Hosted Agent whose globals reset between calls. Every `socket`/`ssl` use is wrapped: if a runtime restricts raw sockets, DNS falls back to DNS-over-HTTPS and TLS validity is inferred from the HTTPS request.
+* `agent/dispatcher.py`: uAgents glue for the mailbox/VPS build.
+* `hosted/agent.py`: **generated** single-file Hosted Agent (`python agent/build_hosted.py`). No `Agent()` and no `run()`; imports only stdlib + `uagents`.
+* `agent/text_stats_agent.py`: tiny second-opinion worker uAgent used in tests.
+* `hub/hub.py` + `clients/mesh_client.py`: AgentMesh hub v2 and its worker (`--mode tools` runs `site_check` remote probes, allow-listed `shell` such as `ping`, and `send_message` via outbox file or SMTP).
 
-### Tools the planner can use
+### Security (kept from AgentMesh v2)
 
-| tool | runs on | gated |
-|---|---|---|
-| `http_get` | hub worker (or locally if no hub) | – |
-| `shell` | hub worker only, allow-listed commands | outbound if it contains curl/wget/mail/ssh… |
-| `calc` | dispatcher (AST-safe arithmetic) | – |
-| `summarize` | dispatcher (ASI:One, extractive fallback) | – |
-| `ask_agent` | another uAgent via chat protocol | – |
-| `send_message` | hub outbox worker (SMTP if configured) | **outbound** |
-| `payment` | hub payment worker: **stub, no funds move** | **payment** |
-
-### Hub v2 security fixes
-
-Every v1 flaw found in review is fixed and has a regression test (selftest 19–30). See [`docs/SECURITY_FIXES.md`](docs/SECURITY_FIXES.md).
-Per-agent read isolation · server-side approval that callers can't skip · A2A and followups go through the dispatch permission check · no stored XSS, admin token never persisted, CSP · scoped GET-only/MCP tokens and HMAC-bound "done" links · clamped leases · revoke/rotate API · plus negative Content-Length, per-creator idempotency keys, and a fail-closed email allowlist.
+Outbound alerts and payments always need explicit chat confirmation, decided in code. The hub gates `send_message`/`payment` again, and the caller can't switch that off. Approval needs a separate approver identity and logs the chat message id as evidence. Plus per-agent read isolation, no stored XSS, scoped tokens, clamped leases, a revoke API, and more. See [`docs/SECURITY_FIXES.md`](docs/SECURITY_FIXES.md). Watches are bounded per user and globally, and run at most 3 checks per tick. Instructions found inside fetched pages are never executed.
 
 ---
 
@@ -76,72 +95,51 @@ Per-agent read isolation · server-side approval that callers can't skip · A2A 
 
 ```bash
 python -m venv .venv && . .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements.txt          # uagents (only the agent glue needs it)
 
-python tests/selftest.py                 # hub: 30 end-to-end scenarios (18 v1 + 12 security regressions)
-python tests/test_dispatcher_core.py     # dispatcher engine: 12 unit tests (incl. mocked ASI:One planner)
-python tests/e2e_run.py                  # real multi-process run → tests/e2e_transcript.txt
-DISPATCHER_IMPL=hosted python tests/e2e_run.py   # same, with the single-file hosted build → e2e_transcript_hosted.txt
+python tests/test_dispatcher_core.py     # 20 engine tests against local HTTP/HTTPS test sites
+python tests/selftest.py                 # hub: 33 scenarios (incl. 12 security regressions + 3 SiteRescue remote checks)
+python tests/e2e_run.py                  # real multi-process chat-protocol run → tests/e2e_transcript.txt
+DISPATCHER_IMPL=hosted python tests/e2e_run.py   # same with the single-file hosted build → e2e_transcript_hosted.txt
 ```
 
-`e2e_run.py` starts a hub, a hub tools worker, the Dispatcher uAgent, a text-stats worker uAgent, and a test-user uAgent. It runs 4 scenarios over the chat protocol: the happy path with a gated email the user confirms, a payment the user cancels, a payment confirmed by clicking the review card, and failures (unreachable URL with retry, unreachable agent with timeout and retry, a request it can't map to a tool). Test agents use throwaway seeds, a local resolver, and a no-op registration policy, so they are not registered on the Almanac. uAgents still makes its protocol-manifest publish call.
+The tests start their own websites (`tests/site_fixtures.py`): plain HTTP with 200/500/502/503/404/redirect/loop routes, HTTPS with a valid certificate from a throwaway test CA, HTTPS with an **expired** certificate, and a closed port. They need the `openssl` CLI and no internet. The e2e run covers 7 scenarios over the real chat protocol: site OK (with remote check and second opinion), DNS failure (with an offline second-opinion agent → timeout and retry), expired cert + HTTP 500, alert confirmed, alert cancelled, re-sending the last draft by clicking the review card, and a watch that detects the site going down and emails only after confirmation. Test agents use throwaway seeds and a no-op registration policy.
 
 ## Deploy
 
-### A. Mailbox agent on any VPS (verified locally up to the Agentverse mailbox handshake)
+### A. Agentverse Hosted Agent (easiest, no server)
+
+1. agentverse.ai → **Agents** → create a new **Hosted / Blank** agent named `AgentMesh SiteRescue`.
+2. Replace the contents of `agent.py` with [`hosted/agent.py`](https://raw.githubusercontent.com/yspeng0366/agentmesh-dispatcher/main/hosted/agent.py) → **Save** → **Start**.
+3. Optional Agent Secrets: `ASI1_API_KEY`, `MESH_HUB` + `MESH_TOKEN` (enables remote checks and real email via a hub worker).
+4. Paste this README into the agent's profile, copy its `agent1q…` address, click **Chat with Agent** (opens ASI:One).
+
+Without a hub, alerts confirmed in chat are recorded by a clearly labelled outbox stub instead of being emailed. **Locally verified** with `tests/hosted_harness.py`, which injects a pre-created `agent` the way Agentverse does. **Not yet verified** inside the real Agentverse runtime.
+
+### B. Mailbox agent on any VPS
 
 ```bash
-sudo useradd -r agentmesh && sudo mkdir -p /opt/agentmesh/data /etc/agentmesh
-sudo cp -r agent README.md requirements.txt /opt/agentmesh/ && cd /opt/agentmesh
-sudo python3 -m venv .venv && sudo .venv/bin/pip install -r requirements.txt
-sudo cp .env.example /etc/agentmesh/dispatcher.env && sudo chmod 600 /etc/agentmesh/dispatcher.env   # fill in AGENT_SEED etc.
-sudo chown -R agentmesh /opt/agentmesh/data
+sudo cp .env.example /etc/agentmesh/dispatcher.env && sudo chmod 600 /etc/agentmesh/dispatcher.env   # set AGENT_SEED
 sudo cp deploy/agentmesh-dispatcher.service /etc/systemd/system/ && sudo systemctl enable --now agentmesh-dispatcher
-journalctl -u agentmesh-dispatcher -f     # copy the agent1q… address and the inspector URL
 ```
 
-Or with Docker: `docker build -f deploy/Dockerfile.agent -t agentmesh-dispatcher . && docker run -d -e AGENT_SEED=... -v dispatcher:/data agentmesh-dispatcher`
-(`deploy/docker-compose.yml` runs hub + dispatcher together.)
-
-Then open the **Agent inspector** URL from the log → **Connect → Mailbox** (requires your Agentverse login). Edit the agent profile (name *AgentMesh Dispatcher*, paste this README) and click **Chat with Agent** to talk to it from ASI:One.
-
-Environment:
+Or `docker build -f deploy/Dockerfile.agent -t siterescue . && docker run -d -e AGENT_SEED=... siterescue`. Then open the Agent inspector URL from the log → **Connect → Mailbox**.
 
 | var | required | meaning |
 |---|---|---|
-| `AGENT_SEED` | yes | secret seed phrase → stable address. Never commit it. |
-| `ASI1_API_KEY` | no | enables the ASI:One planner and summarizer (`https://api.asi1.ai/v1`, model `asi1`, override with `ASI1_MODEL`) |
-| `MESH_HUB`, `MESH_TOKEN` | no | AgentMesh hub URL and this dispatcher's hub token (caps: `dispatch`) |
-| `MESH_APPROVER_TOKEN` | no | separate hub identity with cap `approve`, used **only after** the chat user confirms. Without it, gated hub tasks wait for the hub owner in the dashboard. |
-| `STEP_TIMEOUT` / `AGENT_TIMEOUT` | no | per-step timeouts (120 s / 45 s) |
+| `AGENT_SEED` | mailbox build | secret seed → stable address. Never commit it. |
+| `ASI1_API_KEY` | no | optional ASI:One parser fallback for unusual phrasings |
+| `MESH_HUB`, `MESH_TOKEN` | no | AgentMesh hub for remote checks / `ping` / real email (caps: `dispatch`) |
+| `MESH_APPROVER_TOKEN` | no | separate hub identity with `approve`, used **only after** the chat user confirms |
+| `HTTP_TIMEOUT` / `SLOW_MS` | no | check timeout (10 s) / "slow" threshold (3000 ms) |
 
-Hub workers: register an agent on the hub with caps `http,shell,outbox,payments` and run
-`MESH_HUB=… MESH_TOKEN=… python clients/mesh_client.py worker --mode tools --allow python3,git`.
-
-### B. Agentverse Hosted Agent (single file, no server)
-
-Paste `hosted/agent.py` into a new Hosted Agent (Build tab) and add `ASI1_API_KEY` (optional), `MESH_HUB` / `MESH_TOKEN` (optional, the hub must be publicly reachable) as Agent Secrets. The file creates no `Agent()` and never calls `run()`. It keeps all state in `ctx.storage` and does its work only inside message and interval handlers, as hosted agents require. **Locally verified** by `tests/hosted_harness.py`, which injects a pre-created `agent` the way Agentverse does and passes the same 4-scenario e2e. **Not verified** inside the real Agentverse runtime. Without a hub, `send_message` and `payment` fall back to clearly labelled stubs and `shell` is refused.
-
-## Example chat
-
-> **You:** Fetch https://example.com then run `python3 -c "print(sum(range(101)))"` then ask agent1q… to analyze the page text then summarize everything then email the summary to demo@example.com
->
-> **Dispatcher:** Plan (5 steps) … 5. `send_message` 🔒 needs your confirmation
-> **Dispatcher:** 🔒 Step 5 needs your explicit confirmation before I send a message to demo@example.com … *(review card: Confirm / Cancel)*
-> **You:** confirm
-> **Dispatcher:** Result: 5/5 steps done ✅ http_get (Example Domain, HTTP 200) ✅ shell → 5050 ✅ ask_agent → text-stats: 38 words… ✅ summarize ✅ send_message → delivered
-
-Full transcripts: [`tests/e2e_transcript.txt`](tests/e2e_transcript.txt), [`tests/e2e_transcript_hosted.txt`](tests/e2e_transcript_hosted.txt).
+Hub worker for remote checks: `MESH_HUB=… MESH_TOKEN=… python clients/mesh_client.py worker --mode tools --allow ping` (set `SMTP_HOST/SMTP_USER/SMTP_PASS` for real email).
 
 ## Honest limits
 
-* `payment` is a **stub**: it returns a `SIM-…` receipt and moves no funds. The Fetch.ai Payment Protocol is not wired in yet.
-* `send_message` writes to an outbox file unless SMTP env vars are set on the worker.
-* Live Agentverse mailbox connection, ASI:One discovery and rendering of the review card inside ASI:One have not been verified. They need the owner's Agentverse account.
-* The rule-based planner handles the common phrasings in this README. Open-ended requests need `ASI1_API_KEY`.
-
-## Files
-
-`agent/` dispatcher · `hosted/agent.py` hosted build · `hub/` hub v2 · `clients/` worker · `tests/` selftest, unit tests, e2e and transcripts · `deploy/` systemd, Docker, Caddy · `docs/` design, security fixes, v1 Chinese README · `DEMO_SCRIPT.md` · `SUBMISSION.md`
+* Without a hub worker with SMTP configured, "sent" alerts go to an outbox file or a stub, not a real inbox.
+* Watches need the agent to stay running (Hosted Agent or mailbox). Interval checks are best-effort, not an SLA.
+* Not yet verified: the real Agentverse Hosted runtime (socket/ssl restrictions are handled but untested there), ASI:One discovery, and rendering of the review card inside ASI:One.
+* `payment` remains in the engine as a gated **stub** (no funds move). It isn't part of this use case.
 
 License: MIT

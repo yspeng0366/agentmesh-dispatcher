@@ -100,9 +100,58 @@ def run_shell(task, allow, timeout):
         return "error", None, f"timeout {timeout}s"
 
 
+def site_probe(url, keyword=None, timeout=10):
+    """Remote website check for AgentMesh SiteRescue, run from this worker's network (stdlib only):
+    DNS resolution, HTTP status/time/redirects/keyword, TLS days left. Never raises."""
+    import re, socket, ssl, urllib.error, urllib.parse, urllib.request as ur
+    p = urllib.parse.urlsplit(url)
+    host = p.hostname or ""
+    out = {"url": url, "final_url": url, "status": None, "ms": None, "redirects": [], "keyword": keyword,
+           "keyword_found": None, "error_kind": None, "error": None, "dns": None, "tls_days_left": None,
+           "ran_on": f"worker@{socket.gethostname()}"}
+    if not url.startswith(("http://", "https://")):
+        out.update(error_kind="bad_url", error=f"bad url {url!r}")
+        return out
+    try:
+        out["dns"] = sorted({i[4][0] for i in socket.getaddrinfo(host, None)})[:4]
+    except Exception as e:
+        out.update(error_kind="dns", error=str(e)[:160])
+        return out
+    ca = os.environ.get("TLS_CA_FILE")
+    ctx = ssl.create_default_context(cafile=ca) if ca else ssl.create_default_context()
+    t0 = time.time()
+    try:
+        r = ur.build_opener(ur.HTTPSHandler(context=ctx)).open(
+            ur.Request(url, headers={"User-Agent": "agentmesh-worker/2.0"}), timeout=timeout)
+        status, body, final = r.status, r.read(500_000), r.geturl()
+    except urllib.error.HTTPError as e:
+        status, body, final = e.code, b"", url
+    except Exception as e:
+        reason = getattr(e, "reason", e)
+        txt = str(reason).lower()
+        kind = ("cert_expired" if "expired" in txt else "tls_error" if isinstance(reason, ssl.SSLError)
+                else "refused" if "refused" in txt else "timeout" if "timed out" in txt else "network")
+        out.update(error_kind=kind, error=str(reason)[:160], ms=int((time.time() - t0) * 1000))
+        return out
+    out.update(status=status, final_url=final, ms=int((time.time() - t0) * 1000))
+    if final != url:
+        out["redirects"] = [{"from": url, "to": final}]
+    if keyword:
+        out["keyword_found"] = keyword.lower() in re.sub(r"<[^>]+>", " ", body.decode("utf-8", "replace")).lower()
+    if p.scheme == "https":
+        try:
+            with socket.create_connection((host, p.port or 443), timeout=timeout) as raw:
+                with ctx.wrap_socket(raw, server_hostname=host) as s:
+                    exp = ssl.cert_time_to_seconds(s.getpeercert()["notAfter"])
+            out["tls_days_left"] = int((exp - time.time()) // 86400)
+        except Exception:
+            pass
+    return out
+
+
 def run_tool(task, allow, timeout):
-    """--mode tools: a small multi-tool executor used by the AgentMesh Dispatcher demo.
-    kinds: http_get (real HTTP fetch), shell (allowlisted), send_message (outbox file, or SMTP if configured),
+    """--mode tools: a small multi-tool executor used by AgentMesh SiteRescue (remote checks, alerts).
+    kinds: http_get (real HTTP fetch), site_check (remote website check), shell (allowlisted), send_message (outbox file, or SMTP if configured),
     payment (SIMULATED receipt - no money moves), anything else -> echo."""
     import hashlib, re, urllib.request as ur
     kind = (task.get("kind") or "generic").lower()
@@ -126,6 +175,8 @@ def run_tool(task, allow, timeout):
         return "done", {"url": url, "status": status, "content_type": ctype, "bytes": len(raw),
                         "sha256": hashlib.sha256(raw).hexdigest()[:16],
                         "title": (title.group(1).strip() if title else ""), "text": body[:4000]}, None
+    if kind == "site_check":
+        return "done", site_probe(p.get("url") or "", p.get("keyword"), min(timeout, 15)), None
     if kind == "shell":
         return run_shell(task, allow, timeout)
     if kind == "send_message":

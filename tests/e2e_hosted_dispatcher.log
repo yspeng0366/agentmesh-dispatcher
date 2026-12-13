@@ -1,7 +1,7 @@
-INFO:     [hosted-sim]: hosted single-file dispatcher loaded; address=agent1qd7et2uz4lvsgmevz5gxmdlle9ggvgwmzgp33prw483aa7g3l8ragft2xdk
-INFO:     [hosted-sim]: Starting agent with address: agent1qd7et2uz4lvsgmevz5gxmdlle9ggvgwmzgp33prw483aa7g3l8ragft2xdk
-INFO:     [hosted-sim]: Starting server on http://0.0.0.0:54651 (Press CTRL+C to quit)
-INFO:     [hosted-sim]: Manifest published successfully: AgentChatProtocol
+INFO:     [hosted-sim]: hosted single-file dispatcher loaded; address=agent1qtw7eyu4r6usuhjzq4jjz74s33ckzrqngkeywmmm772n8q8ccrcau5kvl4l
+INFO:     [hosted-sim]: Starting agent with address: agent1qtw7eyu4r6usuhjzq4jjz74s33ckzrqngkeywmmm772n8q8ccrcau5kvl4l
+INFO:     [hosted-sim]: Starting server on http://0.0.0.0:39043 (Press CTRL+C to quit)
 INFO:     [hosted-sim]: Agent registration status updated to active
-ERROR:    [hosted-sim]: Unable to resolve destination endpoint for agent: agent1qvcwukw5a2yt2qj5vgx466nv8auf974yyz4qv2jalpwrxsrfpydduvrtes0
-ERROR:    [hosted-sim]: Unable to resolve destination endpoint for agent: agent1qvcwukw5a2yt2qj5vgx466nv8auf974yyz4qv2jalpwrxsrfpydduvrtes0
+INFO:     [hosted-sim]: Manifest published successfully: AgentChatProtocol
+ERROR:    [hosted-sim]: Unable to resolve destination endpoint for agent: agent1qwh6gcw6xkx4jy8uzce0weayjlh2h9w62zj2ekpehaxf7r26ywqyzawps6a
+ERROR:    [hosted-sim]: Unable to resolve destination endpoint for agent: agent1qwh6gcw6xkx4jy8uzce0weayjlh2h9w62zj2ekpehaxf7r26ywqyzawps6a

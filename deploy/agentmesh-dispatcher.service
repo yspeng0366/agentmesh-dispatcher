@@ -1,7 +1,7 @@
 # /etc/systemd/system/agentmesh-dispatcher.service
 # Install: see README "Deploy on a VPS". Secrets go in /etc/agentmesh/dispatcher.env (chmod 600), never in this file.
 [Unit]
-Description=AgentMesh Dispatcher (uAgents mailbox agent, Agent Chat Protocol)
+Description=AgentMesh SiteRescue (uAgents mailbox agent, Agent Chat Protocol)
 After=network-online.target
 Wants=network-online.target
 
