@@ -1,0 +1,15 @@
+[Unit]
+Description=AgentMesh Hub
+After=network-online.target
+
+[Service]
+WorkingDirectory=/opt/agentmesh
+Environment=MESH_ADMIN_TOKEN=CHANGE_ME_LONG_RANDOM
+Environment=MESH_SIGN_KEY=CHANGE_ME_LONG_RANDOM_2
+Environment=MESH_PUBLIC_URL=https://mesh.example.com
+ExecStart=/usr/bin/python3 /opt/agentmesh/hub/hub.py --host 127.0.0.1 --port 8787 --db /opt/agentmesh/data/mesh.db --artifacts /opt/agentmesh/data/artifacts
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

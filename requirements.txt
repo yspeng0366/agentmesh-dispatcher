@@ -1,0 +1,2 @@
+# Dispatcher agent (the hub and worker client are stdlib-only)
+uagents>=0.25.5

@@ -1,0 +1,22 @@
+# /etc/systemd/system/agentmesh-dispatcher.service
+# Install: see README "Deploy on a VPS". Secrets go in /etc/agentmesh/dispatcher.env (chmod 600), never in this file.
+[Unit]
+Description=AgentMesh Dispatcher (uAgents mailbox agent, Agent Chat Protocol)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=agentmesh
+WorkingDirectory=/opt/agentmesh/data
+EnvironmentFile=/etc/agentmesh/dispatcher.env
+ExecStart=/opt/agentmesh/.venv/bin/python /opt/agentmesh/agent/dispatcher.py
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/agentmesh/data
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

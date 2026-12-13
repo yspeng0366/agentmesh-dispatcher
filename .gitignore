@@ -1,0 +1,11 @@
+.env
+*.db
+*.db-wal
+*.db-shm
+*_data.json
+outbox.jsonl
+dispatcher_outbox.jsonl
+artifacts/
+__pycache__/
+*.pyc
+.venv*/

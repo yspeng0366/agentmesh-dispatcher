@@ -1,0 +1,17 @@
+[mesh] worker started mode=tools hub=http://127.0.0.1:54935
+[mesh] got t_9a1e27fe0b37 [12e72adb9b#1] Fetch https://example.com
+[mesh] t_9a1e27fe0b37 -> done
+[mesh] got t_25fedb1001b1 [12e72adb9b#2] run `python3 -c "print(sum(range(101)))"`
+[mesh] t_25fedb1001b1 -> done
+[mesh] got t_9b4d23011288 [12e72adb9b#5] email the summary to demo@example.com
+[mesh] t_9b4d23011288 -> done
+[mesh] got t_7e2f45f297d9 [9abdb24c35#2] pay 59.97 USD to bob-design
+[mesh] t_7e2f45f297d9 -> done
+[mesh] got t_8b135ed58b30 [dfd0bc648b#1] Fetch http://127.0.0.1:9/nothing-here
+[mesh] t_8b135ed58b30 -> error
+[mesh] got t_8b135ed58b30 [dfd0bc648b#1] Fetch http://127.0.0.1:9/nothing-here
+[mesh] t_8b135ed58b30 -> error
+[mesh] got t_907549d65296 [dfd0bc648b#1] Fetch http://127.0.0.1:9/nothing-here
+[mesh] t_907549d65296 -> error
+[mesh] got t_907549d65296 [dfd0bc648b#1] Fetch http://127.0.0.1:9/nothing-here
+[mesh] t_907549d65296 -> error

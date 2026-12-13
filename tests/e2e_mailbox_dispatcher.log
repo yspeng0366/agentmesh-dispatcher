@@ -1,0 +1,15 @@
+INFO:     [agentmesh-dispatcher]: Starting agent with address: agent1q04d54h73e97mjymgpayu8guttke0tpt8fr8luwhqcek8f9aj0vt2vtuuwl
+INFO:     [agentmesh-dispatcher]: Starting server on http://0.0.0.0:45775 (Press CTRL+C to quit)
+INFO:     [agentmesh-dispatcher]: Manifest published successfully: AgentChatProtocol
+INFO:     [agentmesh-dispatcher]: Agent registration status updated to active
+INFO:     [agentmesh-dispatcher]: AgentMesh Dispatcher v1.0.0 address=agent1q04d54h73e97mjymgpayu8guttke0tpt8fr8luwhqcek8f9aj0vt2vtuuwl planner=rules hub=on approver=on
+INFO:     [agentmesh-dispatcher]: <- agent1q24pz9ux0x38s0…: 'Fetch https://example.com then run `python3 -c "print(sum(range(101)))"` then ask agent1qfjvuvvsrsfmrh6a665qhg3rc07z5x7c'
+INFO:     [agentmesh-dispatcher]: <- agent1qfjvuvvsrsfmrh…: 'text-stats: 38 words, 271 chars, 2 sentences; top words: domain(3), http(2), example(2), analyze(1), page(1)'
+INFO:     [agentmesh-dispatcher]: <- agent1q24pz9ux0x38s0…: 'confirm'
+INFO:     [agentmesh-dispatcher]: <- agent1q24pz9ux0x38s0…: 'Pay 5 USD to alice for the logo design'
+INFO:     [agentmesh-dispatcher]: <- agent1q24pz9ux0x38s0…: 'cancel'
+INFO:     [agentmesh-dispatcher]: <- agent1q24pz9ux0x38s0…: 'calculate 19.99*3 then pay 59.97 USD to bob-design'
+INFO:     [agentmesh-dispatcher]: <- agent1q24pz9ux0x38s0…: '{"action": "confirm", "job": "cc5b5d0964", "step": 2}'
+INFO:     [agentmesh-dispatcher]: <- agent1q24pz9ux0x38s0…: 'Fetch http://127.0.0.1:9/nothing-here then ask agent1qgeeqjuev9m3y39wfvsrjtwudwtm0jn3929fmrdj2h59sq07u0zpjyyc5af to say '
+ERROR:    [agentmesh-dispatcher]: Unable to resolve destination endpoint for agent: agent1qgeeqjuev9m3y39wfvsrjtwudwtm0jn3929fmrdj2h59sq07u0zpjyyc5af
+ERROR:    [agentmesh-dispatcher]: Unable to resolve destination endpoint for agent: agent1qgeeqjuev9m3y39wfvsrjtwudwtm0jn3929fmrdj2h59sq07u0zpjyyc5af

@@ -1,0 +1,120 @@
+AgentMesh Dispatcher - end-to-end transcript (2026-12-13 05:45:17 UTC)
+Real local processes: hub, hub tools worker, Dispatcher uAgent (hosted build), text-stats uAgent, test-user uAgent.
+Planner: rule-based fallback (no ASI1_API_KEY)
+dispatcher=agent1qd7et2uz4lvsgmevz5gxmdlle9ggvgwmzgp33prw483aa7g3l8ragft2xdk
+text-stats worker=agent1qwuh4nk33veqgtdxvrj3an537czahvlsmwnzplx6nc4qwl7tqurju4xvl00
+ghost (unreachable on purpose)=agent1qvcwukw5a2yt2qj5vgx466nv8auf974yyz4qv2jalpwrxsrfpydduvrtes0
+
+[+   0.3s] test user address agent1qfc95wc57th293y07vzc2he4dk7p75quuyys8cgkf8p0quqw3f8ucu22qn8; dispatcher agent1qd7et2uz4lvsgmevz5gxmdlle9ggvgwmzgp33prw483aa7g3l8ragft2xdk
+[+   0.3s] 
+[+   0.3s] === Scenario 1: happy path - fetch on hub, shell on hub, hire another uAgent, summarize, gated email (user confirms) ===
+[+   0.3s] USER → dispatcher: Fetch https://example.com then run `python3 -c "print(sum(range(101)))"` then ask agent1qwuh4nk33veqgtdxvrj3an537czahvlsmwnzplx6nc4qwl7tqurju4xvl00 to analyze the page text then summarize everything then email the summary to demo@example.com
+[+   0.3s] DISPATCHER → user:
+    **Plan** (job `12e72adb9b`, planner: rules)
+    1. `http_get` → hub worker / local: Fetch https://example.com
+    2. `shell` → hub worker: run `python3 -c "print(sum(range(101)))"`
+    3. `ask_agent` → uAgent: ask agent1qwuh4nk33veqgtdxvrj3an537czahvlsmwnzplx6nc4qwl7tqurju4xvl00 to analyze the page text
+    4. `summarize` → dispatcher: summarize everything
+    5. `send_message` → hub outbox worker: email the summary to demo@example.com  🔒 needs your confirmation (outbound)
+[+   4.6s] DISPATCHER → user:
+    🔒 Step 5 needs your explicit confirmation before I send a message to **demo@example.com** (subject: AgentMesh job result)
+    > • Example Domain (HTTP 200, 577 bytes): Example Domain This domain is for use in documentation examples without needing permission.
+    > • 5050
+    > • text-stats: 38 words, 271 chars, 2 sentences; top words: domain(3), http(2), example(2), analyze(1), page(1)
+    
+    Reply **confirm** to run it, or **cancel** to skip it.
+[+   4.6s]     [ASI interactive card: kind=review title='Confirm step before it runs' rows=['Job=12e72adb9b', 'Step=5. send_message', 'Gate=outbound', 'To=demo@example.com', 'Message=• Example Domain (HTTP 200, 577 bytes): ']]
+[+   4.6s] USER → dispatcher: confirm
+[+   4.6s] DISPATCHER → user:
+    Confirmed. Running step 5 (send_message)…
+[+   7.6s] DISPATCHER → user:
+    **Result** for job `12e72adb9b` - 5/5 steps done
+    ✅ **1. http_get** - Fetch https://example.com
+       Example Domain (HTTP 200, 577 bytes): Example Domain This domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.
+    ✅ **2. shell** - run `python3 -c "print(sum(range(101)))"`
+       5050
+    ✅ **3. ask_agent** - ask agent1qwuh4nk33veqgtdxvrj3an537czahvlsmwnzplx6nc4qwl7tqurju4xvl00 to analyze
+       reply: text-stats: 38 words, 271 chars, 2 sentences; top words: domain(3), http(2), example(2), analyze(1), page(1)
+    ✅ **4. summarize** - summarize everything
+       • Example Domain (HTTP 200, 577 bytes): Example Domain This domain is for use in documentation examples without needing permission.
+       • 5050
+       • text-stats: 38 words, 271 chars, 2 sentences; top words: domain(3), http(2), example(2), analyze(1), page(1)
+    ✅ **5. send_message** - email the summary to demo@example.com
+       delivered to demo@example.com via outbox:/tmp/tmpc1radcyi/outbox.jsonl
+[+   7.6s] 
+[+   7.6s] === Scenario 2: payment gate - user cancels in chat ===
+[+   7.6s] USER → dispatcher: Pay 5 USD to alice for the logo design
+[+   7.6s] DISPATCHER → user:
+    **Plan** (job `93e8a41e2e`, planner: rules)
+    1. `payment` → hub payment worker (stub): Pay 5 USD to alice for the logo design  🔒 needs your confirmation (payment)
+[+   7.6s] DISPATCHER → user:
+    🔒 Step 1 needs your explicit confirmation before I pay **5.0 USD** to **alice**
+    
+    Reply **confirm** to run it, or **cancel** to skip it.
+[+   7.6s]     [ASI interactive card: kind=review title='Confirm step before it runs' rows=['Job=93e8a41e2e', 'Step=1. payment', 'Gate=payment', 'Amount=5.0 USD', 'Payee=alice']]
+[+   7.6s] USER → dispatcher: cancel
+[+   7.7s] DISPATCHER → user:
+    OK, step 1 (payment) will NOT run.
+[+   7.7s] DISPATCHER → user:
+    **Result** for job `93e8a41e2e` - 0/1 steps done
+    ⏭️ **1. payment** - Pay 5 USD to alice for the logo design
+       cancelled by user
+[+   7.7s] 
+[+   7.7s] === Scenario 3: payment gate - user clicks Confirm on the ASI review card (JSON selection) ===
+[+   7.7s] USER → dispatcher: calculate 19.99*3 then pay 59.97 USD to bob-design
+[+   7.7s] DISPATCHER → user:
+    **Plan** (job `9abdb24c35`, planner: rules)
+    1. `calc` → dispatcher: calculate 19.99*3
+    2. `payment` → hub payment worker (stub): pay 59.97 USD to bob-design  🔒 needs your confirmation (payment)
+[+   7.7s] DISPATCHER → user:
+    🔒 Step 2 needs your explicit confirmation before I pay **59.97 USD** to **bob-design**
+    
+    Reply **confirm** to run it, or **cancel** to skip it.
+[+   7.7s]     [ASI interactive card: kind=review title='Confirm step before it runs' rows=['Job=9abdb24c35', 'Step=2. payment', 'Gate=payment', 'Amount=59.97 USD', 'Payee=bob-design']]
+[+   7.7s] USER → dispatcher: {"action": "confirm", "job": "9abdb24c35", "step": 2}
+[+   7.7s] DISPATCHER → user:
+    Confirmed. Running step 2 (payment)…
+[+  10.6s] DISPATCHER → user:
+    **Result** for job `9abdb24c35` - 2/2 steps done
+    ✅ **1. calc** - calculate 19.99*3
+       = 59.97
+    ✅ **2. payment** - pay 59.97 USD to bob-design
+       receipt SIM-D31DADFC4D (SIMULATED)
+[+  10.6s] 
+[+  10.6s] === Scenario 4: errors - unreachable URL (hub retry), unreachable agent (timeout + retry), unmappable clause ===
+[+  10.6s] USER → dispatcher: Fetch http://127.0.0.1:9/nothing-here then ask agent1qvcwukw5a2yt2qj5vgx466nv8auf974yyz4qv2jalpwrxsrfpydduvrtes0 to say hi then make me a sandwich
+[+  10.6s] DISPATCHER → user:
+    **Plan** (job `dfd0bc648b`, planner: rules)
+    1. `http_get` → hub worker / local: Fetch http://127.0.0.1:9/nothing-here
+    2. `ask_agent` → uAgent: ask agent1qvcwukw5a2yt2qj5vgx466nv8auf974yyz4qv2jalpwrxsrfpydduvrtes0 to say hi
+    3. `unsupported` → -: make me a sandwich
+[+  13.6s] DISPATCHER → user:
+    Step 1 (http_get) failed: fetch failed: <urlopen error [Errno 111] Connection refused>. Retrying (attempt 2/2)…
+[+  22.6s] DISPATCHER → user:
+    Step 2 (ask_agent) failed: timed out after 6s. Retrying (attempt 2/2)…
+[+  28.6s] DISPATCHER → user:
+    **Result** for job `dfd0bc648b` - 0/3 steps done
+    ❌ **1. http_get** - Fetch http://127.0.0.1:9/nothing-here
+       fetch failed: <urlopen error [Errno 111] Connection refused>
+    ❌ **2. ask_agent** - ask agent1qvcwukw5a2yt2qj5vgx466nv8auf974yyz4qv2jalpwrxsrfpydduvrtes0 to say hi
+       timed out after 6s
+    ❌ **3. unsupported** - make me a sandwich
+       I couldn't map this clause to a tool (try: fetch <url>, run `cmd`, calculate, summarize, ask agent1q…, email …, pay …)
+[+  28.6s] === all scenarios finished ===
+
+=== Hub-side evidence (admin view) ===
+t_9a1e27fe0b37 kind=http_get     status=done      worker=tools-worker-1 attempts=1 title='[12e72adb9b#1] Fetch https://example.com'
+t_25fedb1001b1 kind=shell        status=done      worker=tools-worker-1 attempts=1 title='[12e72adb9b#2] run `python3 -c "print(sum(range(101)))"`'
+t_9b4d23011288 kind=send_message status=done      worker=tools-worker-1 attempts=1 title='[12e72adb9b#5] email the summary to demo@example.com'
+t_7e2f45f297d9 kind=payment      status=done      worker=tools-worker-1 attempts=1 title='[9abdb24c35#2] pay 59.97 USD to bob-design'
+t_8b135ed58b30 kind=http_get     status=failed    worker=tools-worker-1 attempts=2 title='[dfd0bc648b#1] Fetch http://127.0.0.1:9/nothing-here'
+t_907549d65296 kind=http_get     status=failed    worker=tools-worker-1 attempts=2 title='[dfd0bc648b#1] Fetch http://127.0.0.1:9/nothing-here'
+
+approval events:
+  approved task=t_9b4d23011288 by=chat-approver data={"evidence": {"chat_user": "agent1qfc95wc57th293y07vzc2he4dk7p75quuyys8cgkf8p0quqw3f8ucu22qn8", "chat_msg_id": "addef48f-9905-4e61-8405-854d1d919d66", "ts": 1797140730.4528477, "gate": "outbound"}}
+  approved task=t_7e2f45f297d9 by=chat-approver data={"evidence": {"chat_user": "agent1qfc95wc57th293y07vzc2he4dk7p75quuyys8cgkf8p0quqw3f8ucu22qn8", "chat_msg_id": "d3c420ce-7be7-4a1a-b7bd-d820e2e3ed1e", "ts": 1797140733.5528893, "gate": "payment"}}
+
+outbox written by the hub worker (send_message step):
+{"ts": 1797140730.8412075, "to": "demo@example.com", "subject": "AgentMesh job result", "body": "• Example Domain (HTTP 200, 577 bytes): Example Domain This domain is for use in documentation examples without needing permission.\n• 5050\n• text-stats: 38 words, 271 chars, 2 sentences; top words: domain(3), http(2), example(2), analyze(1), page(1)", "task": "t_9b4d23011288"}
+
+client exit code: 0

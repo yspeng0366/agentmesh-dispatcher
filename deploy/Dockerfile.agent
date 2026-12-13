@@ -1,0 +1,13 @@
+# AgentMesh Dispatcher (mailbox uAgent). Build from repo root:  docker build -f deploy/Dockerfile.agent -t agentmesh-dispatcher .
+FROM python:3.12-slim
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY agent ./agent
+COPY README.md .
+# agent storage (job state) lives in the working dir -> mount /data to keep it across restarts
+WORKDIR /data
+VOLUME /data
+ENV AGENT_PORT=8000 AGENT_MAILBOX=1 PYTHONUNBUFFERED=1
+# required at runtime: -e AGENT_SEED=...   optional: ASI1_API_KEY, MESH_HUB, MESH_TOKEN, MESH_APPROVER_TOKEN
+CMD ["python", "/app/agent/dispatcher.py"]

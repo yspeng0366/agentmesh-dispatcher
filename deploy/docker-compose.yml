@@ -1,0 +1,18 @@
+# Hub + tools worker + dispatcher on one VPS.  docker compose -f deploy/docker-compose.yml --env-file .env up -d
+services:
+  hub:
+    build: { context: .., dockerfile: deploy/Dockerfile }
+    environment: [MESH_ADMIN_TOKEN, MESH_SIGN_KEY, MESH_PUBLIC_URL]
+    volumes: ["hubdata:/data"]
+    ports: ["127.0.0.1:8787:8787"]   # put Caddy (deploy/Caddyfile) in front for HTTPS
+  dispatcher:
+    build: { context: .., dockerfile: deploy/Dockerfile.agent }
+    environment:
+      - AGENT_SEED
+      - ASI1_API_KEY
+      - MESH_HUB=http://hub:8787
+      - MESH_TOKEN
+      - MESH_APPROVER_TOKEN
+    volumes: ["agentdata:/data"]
+    depends_on: [hub]
+volumes: { hubdata: {}, agentdata: {} }
