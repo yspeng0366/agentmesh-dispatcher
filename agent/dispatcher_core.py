@@ -769,6 +769,8 @@ class Engine:
         text = (text or "").strip()
         if self.me:  # ASI:One prefixes "@<this agent's address>"; never treat ourselves as a second-opinion agent
             text = re.sub(r"@?\s*" + re.escape(self.me) + r"[:,]?", " ", text).strip()
+        # ASI:One may also prefix "@<agent handle>" (e.g. "@blank-agent-949"); drop leading @mentions (not emails)
+        text = re.sub(r"^(?:\s*@[\w.\-]+(?![\w.\-]*@)[:,]?\s*)+", "", text).strip()
         jid = self._get("user:" + user)
         job = self._job(jid) if jid else None
         sel = parse_selection(text)
@@ -887,7 +889,9 @@ class Engine:
 
     def _watch_command(self, user, text):
         low = text.lower()
-        if re.fullmatch(r"\s*(list |show |my )?(watches|watchlist|monitors)\s*\??", low):
+        if re.fullmatch(r"\s*(please\s+)?((list|show|see|view|check)\s+)?((my|all|active|current)\s+)*(watches|watchlist|watch list|monitors|watched sites)(\s+(list|status))?\s*[?.!]?", low) \
+                or (re.search(r"\b(watches|watchlist|watch list|monitors)\b", low) and not find_sites(text)
+                    and not re.search(r"\b(stop|unwatch|cancel|remove|delete)\b", low)):
             return [self._msg(user, self._watch_list_text(user), end=True)]
         if re.search(r"\b(stop|unwatch|cancel|remove|delete)\b.*\b(watch\w*|monitor\w*)\b|\bunwatch\b", low):
             ws = self._watches(user)
