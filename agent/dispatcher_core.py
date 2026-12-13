@@ -1256,7 +1256,9 @@ def render_result(job):
         if s["tool"] == "diagnose":
             continue
         if s["status"] == "done":
-            lines.append(f"{ICON['done']} {s['title'][:70]}: {result_text(s['result'], s['tool'], 260)}")
+            r_ = s["result"] if isinstance(s["result"], dict) else {}
+            bad = r_.get("ok") is False or bool(r_.get("error_kind")) or (isinstance(r_.get("status"), int) and r_["status"] >= 400)
+            lines.append(f"{'⚠️' if bad else ICON['done']} {s['title'][:70]}: {result_text(s['result'], s['tool'], 260)}")
         else:
             lines.append(f"{ICON.get(s['status'], '?')} {s['title'][:70]}: {s.get('error') or s['status']}")
     problems = [d for d in diags if d["result"]["severity"] != "ok"]
