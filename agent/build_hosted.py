@@ -40,6 +40,7 @@ async def _deliver(ctx, outbox):
 @chat_proto.on_message(ChatMessage)
 async def handle_chat(ctx: Context, sender: str, msg: ChatMessage):
     await ctx.send(sender, ChatAcknowledgement(timestamp=_dt.now(_tz.utc), acknowledged_msg_id=msg.msg_id))
+    ctx.logger.info(f"chat from {sender[:18]}...: {msg.text()[:200]!r}")
     e = Engine(ctx.storage, self_address=str(ctx.agent.address))
     try:
         if e.is_pending_agent(sender):

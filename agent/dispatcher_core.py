@@ -767,6 +767,8 @@ class Engine:
     # -- entry points
     def on_user_message(self, user, text, msg_id=""):
         text = (text or "").strip()
+        if self.me:  # ASI:One prefixes "@<this agent's address>"; never treat ourselves as a second-opinion agent
+            text = re.sub(r"@?\s*" + re.escape(self.me) + r"[:,]?", " ", text).strip()
         jid = self._get("user:" + user)
         job = self._job(jid) if jid else None
         sel = parse_selection(text)

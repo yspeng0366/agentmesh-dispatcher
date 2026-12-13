@@ -752,6 +752,8 @@ class Engine:
     # -- entry points
     def on_user_message(self, user, text, msg_id=""):
         text = (text or "").strip()
+        if self.me:  # ASI:One prefixes "@<this agent's address>"; never treat ourselves as a second-opinion agent
+            text = re.sub(r"@?\s*" + re.escape(self.me) + r"[:,]?", " ", text).strip()
         jid = self._get("user:" + user)
         job = self._job(jid) if jid else None
         sel = parse_selection(text)
@@ -1345,6 +1347,7 @@ async def _deliver(ctx, outbox):
 @chat_proto.on_message(ChatMessage)
 async def handle_chat(ctx: Context, sender: str, msg: ChatMessage):
     await ctx.send(sender, ChatAcknowledgement(timestamp=_dt.now(_tz.utc), acknowledged_msg_id=msg.msg_id))
+    ctx.logger.info(f"chat from {sender[:18]}...: {msg.text()[:200]!r}")
     e = Engine(ctx.storage, self_address=str(ctx.agent.address))
     try:
         if e.is_pending_agent(sender):

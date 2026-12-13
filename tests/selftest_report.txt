@@ -1,4 +1,4 @@
-2026-12-13 06:53:06  python 3.12.16
+2026-12-13 07:24:53  python 3.12.16
 PASS 01 hub 启动 /healthz
 PASS 02 注册 6 个 agent 并拿到 token
 PASS 03 错误 token 被拒 401
@@ -13,7 +13,7 @@ PASS 11 A2A: agent card + message/send + tasks/get
 PASS 12 沙盒失联→租约过期自动重派，旧执行者/他人回报被拒
 PASS 13 幂等：同 key 只建一个任务；重复 ACK 不覆盖结果
 PASS 14 花钱类任务必须人工批准；agent 不能自批
-PASS 15 并发 200 任务 × 8 worker：不重复不遗漏  [200 完成, 重复 0, 用时 1.7s, 121 任务/秒]
+PASS 15 并发 200 任务 × 8 worker：不重复不遗漏  [200 完成, 重复 0, 用时 1.7s, 116 任务/秒]
 PASS 16 邮件网关：白名单内解析成任务，陌生发件人丢弃
 PASS 18 MCP URL 内嵌 token（给不能填 Header 的连接器界面）
 PASS 17 hub 自带客户端分发 /client.py
