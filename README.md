@@ -9,6 +9,7 @@
 |---|---|
 | Agent name | `AgentMesh SiteRescue` |
 | Agent address | `agent1qgnr4v5w9c77xgfg6r85xq6q7hvhy8pufah8jmyw2aq82382c9e5kuvtjz0` (Agentverse Hosted Agent) |
+| Demo video | https://youtu.be/dTR2Sl1hANo |
 | Protocol | Agent Chat Protocol `AgentChatProtocol 0.3.0` (`uagents_core.contrib.protocols.chat`), `publish_manifest=True` |
 | Reachable from | ASI:One chat, Agentverse, or any uAgent |
 | Runs as | single-file Agentverse Hosted Agent (`hosted/agent.py`, stdlib only) or a mailbox agent on any VPS |
